@@ -1,0 +1,85 @@
+---
+name: homestead2027
+box: local/homestead2027
+version: "15.0.0"
+ip: "192.168.56.57"
+memory: 4096
+cpus: 2
+provider: parallels
+php: "8.6"
+
+folders:
+  - map: ./example
+    to: /home/vagrant/code
+
+sites:
+  - map: homestead2027.test
+    to: /home/vagrant/code/public
+    # type: thinkphp
+    # php: "8.6"
+    # index: admin.php          # Also routes to admin.php unless overridden
+    # routephp: router.php      # Optional separate PHP route
+  # - { map: api.test, type: go, to: 8080 }
+  # - { map: ui.test, type: spa, to: /home/vagrant/code/dist }
+
+databases:
+  - homestead
+
+features:
+  # - mysql: false             # MySQL is the default unless MariaDB is enabled
+  - mariadb: false
+  - postgresql: false
+  - ohmyzsh: false
+  - webdriver: false
+  # - golang: true             # Go compiler, C/C++, Make, pkg-config, cgo check
+  # - python: true
+  # - rustc: true
+  # - docker: true
+  # - mongodb: true
+  # - elasticsearch: true
+  # - rabbitmq: true
+  # - pm2: true
+  # - wpcli: true
+  # More options (review docs/COMPATIBILITY.md before enabling):
+  # - couchdb: true
+  # - neo4j: true
+  # - cassandra: true
+  # - timescaledb: true        # Enable PostgreSQL above
+  # - influxdb: true
+  # - dockstead: true          # Requires Docker
+  # - gearman: true
+  # - dragonflydb: true        # Replaces Redis
+  # - logstash: true
+  # - solr: true
+  # - meilisearch: true
+  # - grafana: true
+  # - openresty: true
+  # - minio: true
+  # - chronograf: true         # AMD64 only
+  # - flyway: true             # AMD64 only
+  # - blackfire: false         # Requires credentials
+  # - xhprof: true
+  # - trader: { php: "8.6" }
+  # - r-base: true
+  # - rvm: true
+  # - crystal: true
+  # - ngrok: true
+  # - eventstore: true
+  # - heroku: true
+
+# services:
+#   - enabled: [supervisor]
+
+# ports:
+#   - send: 33060 # MySQL/MariaDB
+#     to: 3306
+#   - send: 4040
+#     to: 4040
+#   - send: 54320 # PostgreSQL
+#     to: 5432
+#   - send: 8025 # Mailpit
+#     to: 8025
+#   - send: 9600
+#     to: 9600
+#   - send: 27017
+#     to: 27017

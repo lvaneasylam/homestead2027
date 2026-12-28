@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+install -d -o vagrant -g vagrant -m 0700 /home/vagrant/.ssh
+curl -fsSL --retry 4 --retry-all-errors https://raw.githubusercontent.com/hashicorp/vagrant/main/keys/vagrant.pub -o /tmp/vagrant.pub
+echo '55009a554ba2d409565018498f1ad5946854bf90fa8d13fd3fdc2faa102c1122  /tmp/vagrant.pub' | sha256sum -c -
+install -o vagrant -g vagrant -m 0600 /tmp/vagrant.pub /home/vagrant/.ssh/authorized_keys
+printf 'PasswordAuthentication no\nUseDNS no\n' > /etc/ssh/sshd_config.d/00-homestead.conf
+sshd -t
+cd /home/vagrant
+rm -f base.sh php.sh php-versions php-packages php-select.sh php-fpm.sh aliases database.sh services.sh verify.sh seal.sh
+rm -f /tmp/node.tar.xz /tmp/mailpit.tar.gz /tmp/composer.phar
+apt-get clean
+# Generate instance-specific keys before sshd validates its configuration.
+install -d /etc/systemd/system/ssh.service.d
+cat > /etc/systemd/system/ssh.service.d/hostkeys.conf <<'UNIT'
+[Service]
+ExecStartPre=
+ExecStartPre=/usr/bin/ssh-keygen -A
+ExecStartPre=/usr/sbin/sshd -t
+UNIT
+rm -f /etc/ssh/ssh_host_*key* /var/lib/systemd/random-seed
+printf 'network: {config: disabled}\n' > /etc/cloud/cloud.cfg.d/99-homestead.cfg
+truncate -s 0 /etc/machine-id

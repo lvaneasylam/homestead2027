@@ -1,0 +1,39 @@
+#cloud-config
+autoinstall:
+  version: 1
+  updates: security
+  apt:
+    geoip: false
+    mirror-selection:
+      primary:
+        - uri: https://mirrors.aliyun.com/ubuntu-ports
+          arches: [arm64]
+        - uri: http://ports.ubuntu.com/ubuntu-ports
+          arches: [arm64]
+        - uri: http://archive.ubuntu.com/ubuntu
+          arches: [amd64]
+    security:
+      - uri: https://mirrors.aliyun.com/ubuntu-ports
+        arches: [arm64]
+      - uri: http://security.ubuntu.com/ubuntu
+        arches: [amd64]
+    fallback: abort
+  kernel:
+    package: linux-generic
+  identity:
+    hostname: vagrant
+    username: vagrant
+    password: '$6$rounds=4096$5CU3LEj/MQvbkfPb$LmKEF9pCfU8R.dA.GemgE/8GT6r9blge3grJvdsVTMFKyLEQwzEF3SGWqAzjawY/XHRpWj4fOiLBrRyxJhIRJ1'
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+  early-commands:
+    # otherwise packer tries to connect and exceed max attempts:
+    - systemctl stop ssh.service
+    - systemctl stop ssh.socket
+  ssh:
+    install-server: yes
+    allow-pw: yes
+  late-commands:
+    - echo 'vagrant ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/vagrant

@@ -1,0 +1,46 @@
+{
+    "ip": "192.168.56.57",
+    "memory": 4096,
+    "cpus": 2,
+    "provider": "parallels",
+    "folders": [
+        {
+            "map": "./example",
+            "to": "/home/vagrant/code"
+        }
+    ],
+    "sites": [
+        {
+            "map": "homestead2027.test",
+            "to": "/home/vagrant/code/public",
+            "index": "index.php"
+        }
+    ],
+    "databases": [
+        "homestead"
+    ],
+    "features": [
+        {
+            "mysql": true
+        },
+        {
+            "mariadb": false
+        },
+        {
+            "postgresql": false
+        },
+        {
+            "golang": false
+        },
+        {
+            "ohmyzsh": false
+        },
+        {
+            "webdriver": false
+        }
+    ],
+    "name": "homestead2027",
+    "box": "local/homestead2027",
+    "version": "15.0.0",
+    "php": "8.6"
+}

@@ -1,0 +1,1 @@
+cli common dev fpm cgi phpdbg bcmath bz2 curl dba enchant gd gmp imap interbase intl ldap mbstring mysql odbc pgsql pspell readline snmp soap sqlite3 sybase tidy xml xsl zip imagick memcached redis xmlrpc xdebug apcu igbinary msgpack
