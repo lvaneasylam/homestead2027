@@ -439,7 +439,7 @@ class MakeCommandTest extends TestCase
         $settings = Yaml::parse(file_get_contents(self::$testDirectory.DIRECTORY_SEPARATOR.'Homestead.yaml'));
 
         $this->assertEquals([
-            'map' => 'homestead.test',
+            'map' => 'homestead2027.test',
             'to' => '/home/vagrant/code/public',
         ], $settings['sites'][0]);
     }
@@ -458,8 +458,9 @@ class MakeCommandTest extends TestCase
         $settings = json_decode(file_get_contents(self::$testDirectory.DIRECTORY_SEPARATOR.'Homestead.json'), true);
 
         $this->assertEquals([
-            'map' => 'homestead.test',
+            'map' => 'homestead2027.test',
             'to' => '/home/vagrant/code/public',
+            'index' => 'index.php',
         ], $settings['sites'][0]);
     }
 

@@ -37,6 +37,7 @@ fi
 
 block="server {
     listen ${3:-80};
+    ${HS_EXTRA_PORT:+listen 80;}
     listen ${4:-443} ssl;
     server_name .$1;
 

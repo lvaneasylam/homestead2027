@@ -18,9 +18,9 @@ class YamlSettingsTest extends TestCase
         $settings = YamlSettings::fromFile(__DIR__.'/../../resources/Homestead.yaml');
 
         self::assertArraySubset([
-            'ip' => '192.168.56.56',
-            'memory' => '2048',
-            'cpus' => '2',
+            'ip' => '192.168.56.57',
+            'memory' => 4096,
+            'cpus' => 2,
         ], $settings->toArray());
     }
 

@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+tls=''
+if [[ -n ${1:-} ]]; then
+    tls="listen 443 ssl default_server;
+    ssl_certificate     /etc/ssl/certs/$1.crt;
+    ssl_certificate_key /etc/ssl/certs/$1.key;"
+fi
 block="
 upstream homesteadup {
     server 127.0.1.1:8111;
@@ -7,7 +13,7 @@ upstream homesteadup {
 
 server {
     listen 80;
-    listen 443 ssl default_server;
+    $tls
 
     location / {
         proxy_pass http://homesteadup;
@@ -16,9 +22,6 @@ server {
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
-
-    ssl_certificate     /etc/ssl/certs/$1.crt;
-    ssl_certificate_key /etc/ssl/certs/$1.key;
 
 }
 "

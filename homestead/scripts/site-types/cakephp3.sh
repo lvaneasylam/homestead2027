@@ -39,6 +39,7 @@ fi
 
 block="server {
     listen ${3:-80};
+    ${HS_EXTRA_PORT:+listen 80;}
     listen ${4:-443} ssl http2;
     server_name www.$1;
     return 301 http://$1\$request_uri;
@@ -49,6 +50,7 @@ block="server {
 
 server {
     listen ${3:-80};
+    ${HS_EXTRA_PORT:+listen 80;}
     listen ${4:-443} ssl http2;
     server_name .$1;
     root \"$2\";
@@ -56,7 +58,6 @@ server {
     index index.php;
 
     charset utf-8;
-    client_max_body_size 100M;
     $rewritesTXT
 
     location / {

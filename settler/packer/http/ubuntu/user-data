@@ -10,12 +10,14 @@ autoinstall:
           arches: [arm64]
         - uri: http://ports.ubuntu.com/ubuntu-ports
           arches: [arm64]
+        - uri: https://mirrors.aliyun.com/ubuntu
+          arches: [amd64]
         - uri: http://archive.ubuntu.com/ubuntu
           arches: [amd64]
     security:
       - uri: https://mirrors.aliyun.com/ubuntu-ports
         arches: [arm64]
-      - uri: http://security.ubuntu.com/ubuntu
+      - uri: https://mirrors.aliyun.com/ubuntu
         arches: [amd64]
     fallback: abort
   kernel:

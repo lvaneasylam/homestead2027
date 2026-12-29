@@ -33,6 +33,7 @@ fi
 
 block="server {
     listen ${3:-80};
+    ${HS_EXTRA_PORT:+listen 80;}
     listen ${4:-443} ssl http2;
     server_name .$1;
     root \"$2\";
@@ -40,7 +41,6 @@ block="server {
     index index.html index.htm index.php;
 
     charset utf-8;
-    client_max_body_size 100M;
 
     $rewritesTXT
 

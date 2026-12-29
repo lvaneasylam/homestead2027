@@ -1,85 +1,194 @@
 ---
-name: homestead2027
-box: local/homestead2027
-version: "15.0.0"
-ip: "192.168.56.57"
-memory: 4096
-cpus: 2
-provider: parallels
-php: "8.6"
+# Homestead 2027 · Ubuntu 24.04 开发环境样本。复制为 Homestead.yaml 后再改。
+# 用空格缩进，不用 Tab。以 # 开头的行不生效；启用子项时也要打开它的父项。
+# 同一层的键只能出现一次。布尔值用 true / false，版本号、yes / no 和环境变量值加引号。
+# 新建前：vagrant validate；首次启动：vagrant up；改站点、软件源、功能：vagrant provision。
+# 改 IP、转发或挂载：vagrant reload --provision。换 Box 版本不会就地升级已有虚拟机。
+# 只使用可信的本地配置。不要把个人 Homestead.yaml、密钥、令牌或业务数据提交到仓库。
 
-folders:
-  - map: ./example
-    to: /home/vagrant/code
+# 1. 虚拟机。下列为示例值；与代码中省略字段时的默认值不同时会特别注明。
+name: homestead2027                  # 虚拟机名称，默认 homestead2027；并行实例必须使用不同名称和管理目录。
+# hostname: homestead2027            # 来宾系统主机名，默认 homestead2027，不随 name 改变；不要写 URL。
+box: local/homestead2027             # 本地已导入的 Box 名称，不是 .box 文件路径；不能用 laravel/homestead。
+version: "15.0.1"                    # Box 版本，默认 "15.0.1"；本地必须有对应架构及 provider 的版本。
+provider: parallels                 # parallels | virtualbox | vmware_desktop。省略时为 virtualbox，须有配套插件及 Box。
+# 本项目实际验证平台是 ARM64 + Parallels。旧管理端还有 vmware_fusion、vmware_workstation、
+# hyperv 和 libvirt 兼容分支，不代表本项目提供了对应 Box 或做过实机验证。
+memory: 4096                        # 正整数，单位 MiB；省略时 2048。多数据库、搜索服务需要更多内存。
+cpus: 2                             # 正整数，虚拟 CPU 数；省略时 1。
+# update_parallels_tools: false     # Parallels：true 自动更新来宾工具；false 不自动更新（默认）。
+# gui: false                        # VirtualBox / VMware：true 显示窗口；false 无窗口（默认）。
+# natdnshostresolver: "on"          # VirtualBox："on"（默认，使用宿主 DNS 解析器）| "off"。
+# paravirtprovider: kvm             # VirtualBox：none | default | legacy | minimal | hyperv | kvm；省略则不设置。
+# hyperv_mac: "00155D010203"       # 仅旧 Hyper-V 分支：虚拟网卡 MAC，12 位十六进制；不要重复使用。
+# hyperv_maxmemory: 8192            # 仅旧 Hyper-V 分支：最大内存（MiB），应不小于 memory。
+# hyperv_enable_virtualization_extensions: true  # 仅旧 Hyper-V 分支：true 开启嵌套虚拟化；省略不配置。
 
-sites:
-  - map: homestead2027.test
-    to: /home/vagrant/code/public
-    # type: thinkphp
-    # php: "8.6"
-    # index: admin.php          # Also routes to admin.php unless overridden
-    # routephp: router.php      # Optional separate PHP route
-  # - { map: api.test, type: go, to: 8080 }
-  # - { map: ui.test, type: spa, to: /home/vagrant/code/dist }
+# 2. 网络。默认出口由 provider 提供；ip 是额外的私有网卡，不是宿主机地址。
+ip: "192.168.56.57"                 # 私网 IPv4（默认如左）；也可写 autonetwork，需匹配的自动网络插件。
+# networks:                         # 可选额外网卡列表。桥接可能让局域网访问开发服务；先核对接口、地址占用和 DHCP。
+#   - type: public_network          # public_network 桥接 | private_network 私网；具体能力取决于 provider。
+#     bridge: en0                   # 宿主机网卡名或桥接接口名；请替换为本机实际值。
+#     ip: "192.0.2.10"              # 文档专用地址，必须换成本地可用 IPv4。需 DHCP 时省略 ip 并确认 provider 支持。
+#     netmask: "255.255.255.0"      # 默认 /24；需与实际子网一致，如 /21 填 255.255.248.0。
+#     mac: "020000000123"           # 可选、唯一的 MAC；不指定则交由 provider 分配。
+#     dev: en0                      # 可选设备名，仅在 provider 要求时设置。
+# port_transport: nat               # nat（默认）由 provider 转发；ssh 仅在宿主 127.0.0.1 转发至来宾 127.0.0.1，仅 TCP。
+# ssh 需要宿主 OpenSSH、来宾密钥登录和可用的本地端口，不自动改号。使用 vagrant up / reload / resume 启动。
+# nat 会请求默认规则绑定回环，但 Parallels 等 provider 可能忽略绑定地址。仅限本机时请选 ssh。
+# default_ports: true               # true（默认）：8000→80、44300→443。false 关闭这两条，不关 SSH。
+# default_ssh_port: 2222            # 宿主机 SSH 端口→来宾 22。省略由 Vagrant 管理；显式指定时冲突不会自动改号。
+# ports:                            # 自定义转发。端口为 1–65535；与默认映射的目标端口相同会替代该默认项。
+#   - send: 8080                    # 宿主机端口，别名 host。自定义 NAT 映射可能对外可见。
+#     to: 80                        # 来宾端口，别名 guest。此处不是 sites.to 路径。
+#     protocol: tcp                 # tcp（默认）| udp（仅 NAT）。NAT 冲突可自动改号，用 vagrant port 核实。
+# via 省略时走 port_transport；唯一可选值为 launchd。以下两条可一起追加到 ports 列表：
+#   - {send: 80, to: 85, via: launchd}
+#   - {send: 85, to: 85, via: launchd}
+# 双入口仅限 macOS + port_transport: ssh。via: launchd 只接受宿主 1–1023 的 TCP 端口，
+# 仅监听 127.0.0.1 和 ::1；所有这类条目直连同一来宾私网 ip 和端口，不走 SSH。
+# 先确认目标站点独占来宾 85，宿主可直连。首次在 homestead 目录执行 ruby "scripts/macos-ports.rb" install。
+# 改 ip、改低端口或移除配置前，先用原配置执行 ruby "scripts/macos-ports.rb" uninstall。详见 docs/UPGRADE.md。
+# 只监听来宾 127.0.0.1 的数据库建议通过 SSH 隧道连接，不要直接对外开放。
 
-databases:
-  - homestead
+# 3. SSH 与文件。以下路径在宿主机解析；不配置时沿用 Vagrant 默认登录方式。
+# authorize: ~/.ssh/id_ed25519.pub  # 公钥文件，追加到来宾的 authorized_keys。不要填写私钥。
+# forward_agent: false              # true 转发本机 SSH Agent（仅可信来宾）| false 不转发（默认）。
+# verify_host_key: true             # true / false，传给 Vagrant 的主机密钥检查选项；省略按 Vagrant 设置。
+# keys: []                          # 兼容旧配置的私钥文件路径列表，会复制私钥到来宾。建议省略，使用 Agent。
+# copy:                             # 一次性复制文件，不是共享目录；重复 provision 时可覆盖同名文件。
+#   - from: ./example/public/index.php   # 宿主机已有文件。
+#     to: /home/vagrant             # 来宾目标目录，保留原文件名。
+folders:                            # 共享目录列表；只挂载项目所需路径。修改、删除共享文件可能影响宿主机。
+  - map: ./example                  # 宿主目录，支持相对路径、绝对路径或 ~/code/example；目录须已存在。
+    to: /home/vagrant/code          # 来宾绝对路径。下方 sites.to 应指向这里的实际网站根目录。
+    # type: nfs                     # 省略使用 provider 默认；其他常见值 nfs | smb | rsync | virtiofs，依平台而定。
+    # mount_options: [actimeo=1, nolock] # NFS 默认如左；SMB 默认 [vers=3.02, mfsymlinks]。只用于 NFS/SMB。
+    # options: {create: true}       # 可选映射，透传给 synced_folder；可用字段由共享方式决定。
+    # smb_host: "192.168.56.1"     # SMB 宿主地址；smb_username、smb_password 为登录信息，不写入公共样本。
 
+# 4. 软件源。管理端在选装软件之前安装 mirror；以下设置作用于虚拟机，不改宿主机。
+mirror: auto                        # auto（默认）| cn（固定国内）| official（固定官方）。全局不能写 tuna 或 URL。
+# auto：每工具、每候选测速 3 次；至少成功 2 次，先比较成功次数，再比较耗时中位数。
+# 国内候选耗时不超过最快耗时的 115% 时优先国内。无合格样本则保持原配置，下次 provision 重试。
+# 优先级：mirrors.工具名 > mirror > auto。普通 provision 不重测已成功且策略没变的项，保留手动切换。
+# mirrors:                          # 可选映射；只写要覆盖的工具。以下各行都是可以独立选择的例子。
+#   apt: cn                         # auto | cn 阿里云 | official Ubuntu | tuna 清华。按架构选 ubuntu 或 ubuntu-ports。
+#   composer: auto                  # auto | cn 腾讯云 | official Packagist。设置用户仓库，不更新 Composer 程序。
+#   pip: tuna                       # auto | cn 阿里云 | official PyPI | tuna 清华。写用户级 pip 配置。
+#   npm: official                   # auto | cn npmmirror | official npm。覆盖 npm、pnpm 10、Yarn 1 的公共源。
+#   node: auto                      # auto | cn npmmirror | official nodejs.org。仅 NVM 下载源，不选 Node 版本；重登生效。
+#   go: cn                          # auto | cn goproxy.cn | official proxy.golang.org。仅 Go 模块代理，不安装 Go。
+#   ohmyzsh: gitee                  # 仅 gitee；始终固定，不参与测速。是否安装见 features.ohmyzsh。
+# 来宾命令：mirror 或 mirror test 只测速；mirror auto 测速后确认切换；mirror cn / mirror official 全部切换。
+# 单项：mirror official npm、mirror auto pip、mirror tuna apt。加 --dry-run 仅预览。不要加 sudo。
+# 不切换第三方 PHP APT 源；项目级配置或环境变量可能优先。不要在此填写私有仓库凭据。
+
+# 5. PHP 与站点。版本一律用带引号的字符串，尤其是 "7.0"、"8.0"。
+php: "8.6"                          # 全局 CLI 版本，默认 "8.6"。站点未写 php 时继承全局，影响 CLI 和该站 FPM。
+node: "24"                         # 默认 24，接受主要版本或完整版本，如 "18.13.0"。使用 NVM，不读取项目 .nvmrc。
+php_settings:                      # 单位为整数 M，作用于所有 CLI/FPM；post_max_size 必须大于 upload_max_filesize。
+  memory_limit: 512M               # 单次脚本内存限制。
+  upload_max_filesize: 256M        # 单文件上传限制。
+  post_max_size: 280M              # 请求总大小，同步 Nginx client_max_body_size。
+# CLI、站点及 phpX.Y 功能可选：5.6、7.0、7.1、7.2、7.3、7.4、8.0、8.1、8.2、8.3、8.4、8.5、8.6。
+# FPM 按 PHP 站点和显式启用的 phpX.Y 功能启动。老版本只适合隔离开发环境。系统与 PHP 时区为 Asia/Shanghai。
+# update_composer: false            # true 在 provision 末尾用 PHP 8.6 执行 Composer self-update；默认 false。
+# load_balancer: false              # true 启用 Nginx 代理，默认后端 HTTP/HTTPS 改为 8111/8112；默认 false。
+# variables:                        # CLI 登录环境及所有 PHP-FPM 池共用。键只能以字母或下划线起始，后接字母、数字、下划线。
+#   - {key: APP_ENV, value: "local"} # value 单行，不含换行或 NUL；不要写真实生产凭据。
+sites:                              # 列表写法如下；也支持域名映射：sites: {app.test: {to: /srv/app/public, php: "7.4"}}
+  - map: homestead2027.test         # 域名，不含协议、端口、路径。宿主需另配 hosts 或 DNS；来宾 hosts 由脚本配置。
+    to: /home/vagrant/code/public   # 来宾站点根目录。proxy / apache-proxy 可用后端 URL 或端口；go 必须为本地端口。
+    # type: laravel                 # 默认 laravel。按框架选下列模板；同一台机器不要在同一端口混用 Apache 与 Nginx。
+    # PHP 入口可配置：laravel（别名 php）、thinkphp（thinkphp5、thinkphp6、thinkphp8）、fastadmin、yii、
+    # symfony4、frontcontroller。其余 PHP 模板：apache、cakephp3、elgg、magento、modx、phalcon、
+    # pimcore、silverstripe、statamic、symfony2（symfony）、umi、wordpress、zf（apigility、expressive）。
+    # 非 PHP：proxy、apache-proxy、go（golang）、spa（vue、react）、static。反向代理不替你启动后端进程。
+    # crystal 是特殊旧模板，只执行停止 Nginx / Apache 的步骤，不生成站点配置，不能当作普通 PHP 站点。
+    # php: "7.4"                    # 仅 PHP 站点，版本见上。一个项目可以有多个域名、不同入口。
+    # port: 8081                    # 来宾 HTTP 监听端口，默认 80。指定非 80 端口时 Nginx 默认也监听 80。
+    # listen80: true               # true 双监听；false 仅监听指定的非 80 HTTP 端口。负载均衡或 Apache 不附加 80。
+    # node: "18.13.0"              # 项目 Node 版本，省略继承全局。以 public、dist、web、webroot 结尾时以父目录为项目根。
+    # ssl: 8443                     # 来宾 HTTPS 端口，ThinkPHP 默认关闭，可填端口开启或 false 关闭。其余模板默认 443。
+    # index: [index.html, index.php] # 入口优先级；也可用空格分隔字符串。相对路径，仅 .php / .html / .htm，不能含 .. 路径段。
+    # routephp: index.php           # 处理动态请求的 PHP 入口，非路由定义文件。省略取 index 首个 PHP，均无则 index.php。
+    # 默认 ThinkPHP/FastAdmin 顺序 index.html index.htm index.php，其他可配置 PHP 模板为 index.php。无需 route.php。frontcontroller 必须单一入口且两项相同。
+    # spa / static 仅支持 HTML 入口，SPA 默认 index.html，static 默认 index.html index.htm；SPA 回退第一个入口，static 未命中返回 404。其他模板不接受自定义入口。
+    # wildcard: "no"                # "yes" 生成 *.域名证书并默认使用；"no"（默认）不生成。另需 DNS 配合。
+    # use_wildcard: "no"            # "yes" 使用已有通配证书 | "no" 强制普通证书；省略跟随 wildcard。
+    # schedule: false               # true 每分钟调用上级目录 artisan schedule:run；false 或省略移除该站点计划。
+    # xhgui: false                  # true 配置 XHGui、MongoDB 和站点软链；false（默认）关闭。需匹配模板。
+    # params: [{key: APP_ENV, value: "local"}]     # 可选参数列表；PHP 模板通常为 FastCGI 参数，按模板解释。
+    # headers: [{key: X-Frame-Options, value: SAMEORIGIN}] # 响应头列表，作用范围按模板。
+    # rewrites: [{map: "^/old$", to: "/new"}]    # 支持的模板按正则匹配并重定向。仅使用可信规则。
+    # prod: media.example.test      # WordPress 专用：缺失的上传资源重定向到此 HTTPS 域名，不写协议。
+    # pm2:                          # 生成进程配置，不等于启动进程。仅使用列表第一项；安装见 features.pm2。
+    #   - {name: web, cwd: /home/vagrant/code, script: npm, args: "run serve"} # name、cwd 必填，后两项为默认值。
+  # - {map: api.test, type: go, to: 8080} # 1–65535，不可与前端 HTTP 或 HTTPS 端口相同。
+  # - {map: ui.test, type: spa, to: /home/vagrant/code/dist}
+  # - {map: shop.test, type: thinkphp, to: /home/vagrant/code/public, php: "7.2"}
+  # - {map: admin.test, type: fastadmin, to: /home/vagrant/code/public, index: admin.php}
+
+# 6. 数据库。默认启用 MySQL；仅测试 Web 时请显式配置 mysql: false 并用 databases: []。
+databases:                          # 名称列表。仅允许英文字母、数字、下划线和短横线，按已启用的数据库引擎创建。
+  - homestead                       # 示例开发库；不导入旧数据。可在下方添加其他库名。
+# backup: false                     # true 在 destroy 前尝试备份列出的 MySQL/MariaDB、PostgreSQL、MongoDB 到 /vagrant/.backup；默认关闭。
+# buckets:                          # 仅启用 minio 时生效。每项含桶名 name 和匿名访问策略 policy。
+#   - {name: example-local, policy: none} # none（默认，关闭匿名）| download | upload | public；非 none 会开放相应匿名权限。
+
+# 7. 可选功能。每项可选 true（安装/启用）、false（跳过，不卸载）或脚本支持的参数映射。
+# 也可用映射写法 features: {mysql: false, golang: true}。同一个功能不要重复声明。不要一次启用所有选项。
+# 下方保留旧版功能入口，不代表均已实机验证；外部安装器、平台限制见 docs/COMPATIBILITY.md。
 features:
-  # - mysql: false             # MySQL is the default unless MariaDB is enabled
-  - mariadb: false
-  - postgresql: false
-  - ohmyzsh: false
-  - webdriver: false
-  # - golang: true             # Go compiler, C/C++, Make, pkg-config, cgo check
-  # - python: true
-  # - rustc: true
-  # - docker: true
-  # - mongodb: true
-  # - elasticsearch: true
-  # - rabbitmq: true
-  # - pm2: true
-  # - wpcli: true
-  # More options (review docs/COMPATIBILITY.md before enabling):
-  # - couchdb: true
-  # - neo4j: true
-  # - cassandra: true
-  # - timescaledb: true        # Enable PostgreSQL above
-  # - influxdb: true
-  # - dockstead: true          # Requires Docker
-  # - gearman: true
-  # - dragonflydb: true        # Replaces Redis
-  # - logstash: true
-  # - solr: true
-  # - meilisearch: true
-  # - grafana: true
-  # - openresty: true
-  # - minio: true
-  # - chronograf: true         # AMD64 only
-  # - flyway: true             # AMD64 only
-  # - blackfire: false         # Requires credentials
-  # - xhprof: true
-  # - trader: { php: "8.6" }
-  # - r-base: true
-  # - rvm: true
-  # - crystal: true
-  # - ngrok: true
-  # - eventstore: true
-  # - heroku: true
+  # - mysql: false                  # 省略且未启用 MariaDB 时默认安装 MySQL 8.0；关闭须显式写 false。
+  - mariadb: false                  # 与 mysql 互斥；已有数据库不要直接改引擎，使用新实例。
+  - postgresql: false               # 启用 PostgreSQL 16；可和 MySQL 或 MariaDB 并用。
+  - ohmyzsh: false                  # true 从 Gitee 安装并将 vagrant 登录 Shell 设为 Zsh。若自定义，替换此行而非追加：
+  # - ohmyzsh: {theme: robbyrussell, plugins: "git composer npm"} # 主题名和空格分隔的插件名；需已存在，重复 provision 同步托管配置，不覆盖个人文件。
+  - webdriver: false                # 浏览器自动化，依赖 Chromium / Snap 可用性。
+  # - php7.4: true                  # 即使没有对应站点也启动该版 FPM；php 后接上面的任意版本。false 不会禁用站点所需版本。
+  # - golang: true                  # 别名 go；官方 1.27.5 + CGO。可改为 {version: "1.27.3"} 或 {version: latest}；latest 首次解析后锁定。
+  # - python: true                  # 安装 pip、venv，创建 ~/.venvs/homestead 并安装 Django、NumPy、Masonite。
+  # - rustc: true                   # Rust 工具链。
+  # - r-base: true                  # R 语言运行环境。
+  # - rvm: true                     # Ruby 版本管理器。
+  # - crystal: true                 # Crystal / Lucky 工具链。
+  # - pm2: true                     # 安装 PM2；站点进程另配 sites[].pm2。
+  # - wpcli: true                   # 通过 Composer 安装 WordPress CLI。
+  # - ngrok: true                   # 外部隧道工具；安装不等于授权或启动隧道。
+  # - docker: true                  # Docker 和 Compose v2。
+  # - dockstead: true               # 依赖 Docker；默认使用私网 IP 初始化 Swarm，可传 {advertise_addr: "192.168.56.57"}。
+  # - mongodb: true                 # MongoDB 8.0、mongosh、PHP 扩展，须满足 CPU 要求。
+  # - couchdb: true                 # CouchDB 文档数据库。
+  # - neo4j: true                   # Neo4j 图数据库。
+  # - cassandra: true               # Cassandra 服务端，不含旧 PHP 驱动。
+  # - timescaledb: true             # 依赖 PostgreSQL；请先将上方 postgresql 改成 true。
+  # - influxdb: true                # InfluxDB 2 和 CLI。
+  # - gearman: true                 # Gearman 任务队列及 PHP 扩展。
+  # - rabbitmq: true                # RabbitMQ 消息队列及 PHP AMQP 扩展。
+  # - dragonflydb: true             # 将停用 Redis，不能同时使用同一端口。
+  # - elasticsearch: true           # 搜索服务；默认 8.x，可传 {version: "完整包版本号"}，须仓库实际提供。
+  # - logstash: true                # 日志处理；默认 8.x，version 规则同上。
+  # - solr: {version: "9.9.0"}      # Solr 仅接受 9.x.y，默认 9.9.0，依赖 Java 17。
+  # - meilisearch: true             # 全文检索，使用上游安装器。
+  # - grafana: true                 # 监控面板。
+  # - openresty: true               # OpenResty；注意与现有 Web 服务的端口冲突。
+  # - minio: true                   # 对象存储，桶配置见 buckets。
+  # - chronograf: true              # InfluxDB 可视化，仅 AMD64。
+  # - flyway: true                  # 数据库迁移工具，仅 AMD64。
+  # - blackfire: false              # 性能分析；需 server_id、server_token、client_id、client_token。不要提交凭据。
+  # - xhprof: true                  # 安装各 PHP 版本对应的性能分析扩展。
+  # - trader: {php: "8.6"}          # 为一个 PHP 版本编译 Trader 扩展；省略 php 时取安装阶段 CLI 版本。
+  # - eventstore: true              # 历史脚本，默认监听所有接口；确认网络隔离与上游可用性后再启用。
+  #   可选 version（仓库包版本）、external_ip（默认 0.0.0.0）、external_tcp_port（2112）、external_http_port（2113）、
+  #   admin_on_ext（true / false，默认 true）、run_projections（None | System | All，默认 All）。
+  # - heroku: true                  # Heroku CLI，依赖上游安装源。
 
+# 8. systemd 服务。只对已安装的服务操作，不代替 features。以下用的是来宾服务名，不是功能名。
 # services:
-#   - enabled: [supervisor]
-
-# ports:
-#   - send: 33060 # MySQL/MariaDB
-#     to: 3306
-#   - send: 4040
-#     to: 4040
-#   - send: 54320 # PostgreSQL
-#     to: 5432
-#   - send: 8025 # Mailpit
-#     to: 8025
-#   - send: 9600
-#     to: 9600
-#   - send: 27017
-#     to: 27017
+#   - enabled: [redis-server, supervisor]  # 开机自启并立即启动。常用：mysql、mariadb、postgresql、redis-server、cron。
+#   - disabled: [memcached]               # 取消自启并立即停止；同一服务不要同时列入两组。
+# 省略则不通过这个开关调整服务。本项在数据库初始化、Web 服务和 FPM 管理之后执行。
+# 旧兼容项：SpeakFriendAndEnter、in-flight-service 按“键存在”触发，写 false 也会触发，常规配置请省略。
+# 前者跳过版本约束，后者调用旧系统修补脚本。站点 exec 当前仅作为兼容参数传递，没有可用开关。

@@ -37,22 +37,29 @@ location /xhgui {
 else configureXhgui=""
 fi
 
+tls_listen=''; tls_cert=''
+if [[ ${HS_TLS:-off} == on ]]; then
+    tls_listen="listen ${4:-443} ssl http2;"
+    tls_cert="ssl_certificate /etc/ssl/certs/$1.crt;
+    ssl_certificate_key /etc/ssl/certs/$1.key;"
+fi
 block="server {
     listen ${3:-80};
-    listen ${4:-443} ssl http2;
+    ${HS_EXTRA_PORT:+listen 80;}
+    $tls_listen
     server_name .$1;
     root \"$2\";
 
     index ${12:-index.php};
 
     charset utf-8;
-    client_max_body_size 100M;
 
     $rewritesTXT
 
     location / {
         if (!-e \$request_filename) {
-            rewrite ^/(.*)$ /${13:-index.php}?s=/\$1 last;
+            rewrite ^(.*)$ /${13:-index.php}?s=/\$1 last;
+            break;
         }
         $headersTXT
     }
@@ -87,8 +94,7 @@ block="server {
         deny all;
     }
 
-    ssl_certificate     /etc/ssl/certs/$1.crt;
-    ssl_certificate_key /etc/ssl/certs/$1.key;
+    $tls_cert
 }
 "
 

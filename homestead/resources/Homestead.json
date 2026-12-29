@@ -41,6 +41,6 @@
     ],
     "name": "homestead2027",
     "box": "local/homestead2027",
-    "version": "15.0.0",
+    "version": "15.0.1",
     "php": "8.6"
 }

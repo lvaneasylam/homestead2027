@@ -1,5 +1,7 @@
 require 'base64'
 require 'json'
+require_relative 'ssh-ports'
+require_relative 'macos-ports'
 
 # Main Homestead Class
 class Homestead
@@ -22,7 +24,14 @@ class Homestead
     end
     raw = site['index']
     files = raw.is_a?(String) ? raw.split(/ +/).reject(&:empty?) : Array(raw)
-    files = [html ? 'index.html' : 'index.php'] if files.empty?
+    if files.empty?
+      files = case type
+              when 'thinkphp', 'fastadmin' then %w[index.html index.htm index.php]
+              when 'static' then %w[index.html index.htm]
+              when 'spa' then ['index.html']
+              else ['index.php']
+              end
+    end
     unless files.all? { |f| f.is_a?(String) && ENTRY_FILE.match?(f) }
       raise ArgumentError, "Invalid index for #{site['map']}"
     end
@@ -51,7 +60,45 @@ class Homestead
     version
   end
 
+  def self.mirror_policy(settings)
+    default = settings.fetch('mirror', 'auto')
+    modes = %w[auto cn official]
+    raise ArgumentError, 'mirror must be auto, cn or official' unless modes.include?(default)
+
+    overrides = settings.fetch('mirrors', {})
+    tools = %w[apt composer pip npm node go]
+    unless overrides.is_a?(Hash) && (overrides.keys - tools - ['ohmyzsh']).empty?
+      raise ArgumentError, 'mirrors must be a map of supported tools'
+    end
+    raise ArgumentError, 'ohmyzsh requires gitee' unless overrides.fetch('ohmyzsh', 'gitee') == 'gitee'
+
+    tools.map do |tool|
+      mode = overrides.fetch(tool, default)
+      unless modes.include?(mode) || (mode == 'tuna' && %w[apt pip].include?(tool))
+        raise ArgumentError, "Invalid mirrors.#{tool} mode"
+      end
+      "#{tool}=#{mode}"
+    end
+  end
+
+  def self.node_version(value)
+    raise ArgumentError, 'Use a Node major or exact version, e.g. 24 or 18.13.0' unless value.to_s.match?(/\A(?:1[4-9]|[2-9][0-9])(?:\.\d+\.\d+)?\z/)
+    value.to_s
+  end
+
+  def self.php_limits(settings)
+    defaults = {'memory_limit'=>'512M', 'upload_max_filesize'=>'256M', 'post_max_size'=>'280M'}
+    options = settings.fetch('php_settings', {})
+    unless options.is_a?(Hash) && (options.keys - defaults.keys).empty? && options.values.all? { |v| v.to_s.match?(/\A[1-9]\d{0,5}M\z/) }
+      raise ArgumentError, 'php_settings requires memory_limit, upload_max_filesize or post_max_size in M'
+    end
+    limits = defaults.merge(options)
+    raise ArgumentError, 'post_max_size must exceed upload_max_filesize' unless limits['post_max_size'].to_i > limits['upload_max_filesize'].to_i
+    limits
+  end
+
   def self.configure(config, settings)
+    mirrors = mirror_policy(settings)
     sites = settings['sites'] ||= []
     if sites.is_a?(Hash)
       sites = settings['sites'] = sites.map do |domain, options|
@@ -93,9 +140,13 @@ class Homestead
       features.unshift(entry || {dependency => true})
     end
     enabled = features.reject { |feature| feature.values.first == false }.flat_map(&:keys)
+    cli = php_version(settings.fetch('php', DEFAULT_PHP))
+    node = node_version(settings.fetch('node', '24'))
+    limits = php_limits(settings)
+    projects = {}
     versions = []
     sites.each do |site|
-      version = php_version(site.fetch('php', DEFAULT_PHP))
+      version = php_version(site.fetch('php', cli))
       raise ArgumentError, 'Invalid site domain' unless site['map'].to_s.match?(/\A[a-zA-Z0-9_][a-zA-Z0-9._-]*\z/)
       type = site.fetch('type', 'laravel').to_s.downcase
       if %w[go golang].include?(type)
@@ -110,17 +161,28 @@ class Homestead
         raise ArgumentError, "Unknown site type: #{type}"
       end
       site['to'] = site['to'].to_s if type == 'proxy' && site['to'].is_a?(Integer)
+      site_node = node_version(site.fetch('node', node))
+      if !%w[proxy apache-proxy].include?(type) && site['to'].to_s.start_with?('/')
+        root = File.expand_path(site['to']).sub(%r{/(public|dist|web|webroot)\z}, '')
+        pair = [version, site_node]
+        if projects.key?(root) && projects[root] != pair
+          warn "Conflicting runtimes for #{root}; using global CLI defaults there" if projects[root]
+          projects[root] = nil
+        else
+          projects[root] = pair
+        end
+      end
       if site.key?('php') || !%w[proxy apache-proxy spa static].include?(type)
         site['php'] = version
         versions << version
       end
     end
     enabled.grep(/\Aphp[0-9]/).each { |name| versions << php_version(name[3..-1]) }
-    cli = php_version(settings.fetch('php', DEFAULT_PHP))
+    projects.compact!
 
     # Only new, dedicated Homestead 2027 machines can use these provisioners.
     if settings['box'] == 'laravel/homestead'
-      raise ArgumentError, 'Set box to local/homestead2027 and version to 15.0.0 in a separate directory'
+      raise ArgumentError, 'Set box to local/homestead2027 and version to 15.0.1 in a separate directory'
     end
     # Set The VM Provider
     ENV['VAGRANT_DEFAULT_PROVIDER'] = settings['provider'] ||= 'virtualbox'
@@ -141,7 +203,7 @@ class Homestead
     config.vm.box = settings['box'] ||= 'local/homestead2027'
     config.vm.box_check_update = false if settings['box'] == 'local/homestead2027'
     unless settings.has_key?('SpeakFriendAndEnter')
-      config.vm.box_version = settings['version'] ||= '15.0.0'
+      config.vm.box_version = settings['version'] ||= '15.0.1'
     end
     config.vm.hostname = settings['hostname'] ||= 'homestead2027'
 
@@ -260,25 +322,49 @@ class Homestead
       443 => 44300,
     }
 
+    transport = settings.fetch('port_transport', 'nat')
+    raise ArgumentError, 'port_transport must be nat or ssh' unless %w[nat ssh].include?(transport)
+    forwards = settings['ports'].dup
     # Use Default Port Forwarding Unless Overridden
     unless settings.has_key?('default_ports') && settings['default_ports'] == false
       default_ports.each do |guest, host|
         unless settings['ports'].any? { |mapping| mapping['guest'] == guest }
-          config.vm.network 'forwarded_port', guest: guest, host: host, host_ip: '127.0.0.1', auto_correct: true
+          forwards << {'guest'=>guest, 'host'=>host, 'host_ip'=>'127.0.0.1'}
         end
       end
     end
 
-    # Add Custom Ports From Configuration
-    if settings.has_key?('ports')
-      settings['ports'].each do |port|
-        config.vm.network 'forwarded_port', guest: port['guest'], host: port['host'], protocol: port['protocol'], auto_correct: true
+    forwards.each do |port|
+      raise ArgumentError, 'via must be launchd or omitted' if port.key?('via') && port['via'] != 'launchd'
+    end
+    unless HomesteadMacPorts.plan(settings).empty?
+      HomesteadSSHPorts.mappings(forwards) # Check conflicts across both transports.
+      raise ArgumentError, 'launchd requires macOS' unless RUBY_PLATFORM.include?('darwin')
+      forwards.reject! { |port| port['via'] == 'launchd' }
+      config.trigger.after :up, :resume, :reload do |trigger|
+        trigger.ruby { |_env, _machine| HomesteadMacPorts.manage('start', settings) }
+      end
+      config.trigger.after :halt, :suspend, :destroy do |trigger|
+        trigger.ruby { |_env, _machine| HomesteadMacPorts.manage('stop', settings) }
+      end
+    end
+    if transport == 'ssh'
+      HomesteadSSHPorts.configure(config, forwards)
+    else
+      forwards.each do |port|
+        options = {guest: port['guest'], host: port['host'], protocol: port.fetch('protocol', 'tcp'), auto_correct: true}
+        options[:host_ip] = port['host_ip'] if port['host_ip']
+        config.vm.network 'forwarded_port', **options
       end
     end
 
     # Check the guest before any user data is copied.
     config.vm.provision 'Check Homestead Box', type: 'shell' do |s|
       s.inline = 'test -f /etc/homestead/php-versions || { echo "Requires Homestead 2027 Box 15" >&2; exit 1; }'
+    end
+
+    config.vm.provision 'Configure timezone', type: 'shell' do |s|
+      s.path = script_dir + '/timezone.sh'
     end
 
     # Configure The Public Key For SSH Access
@@ -378,6 +464,26 @@ class Homestead
     config.vm.provision "mk_features", type: "shell", inline: "mkdir -p /home/vagrant/.homestead-features"
     config.vm.provision "own_features", type: "shell", inline: "chown -Rf vagrant:vagrant /home/vagrant/.homestead-features"
 
+    config.vm.provision 'file' do |f|
+      f.source = script_dir + '/hs-mirror.py'
+      f.destination = '/home/vagrant/.homestead-features/mirror.py'
+    end
+    config.vm.provision 'Configure mirrors', type: 'shell' do |s|
+      s.inline = <<~'SH'
+        set -eu
+        install -m 0755 /home/vagrant/.homestead-features/mirror.py /usr/local/bin/mirror
+        sudo -Hu vagrant /usr/local/bin/mirror --provision "$@"
+      SH
+      s.args = mirrors
+    end
+
+    config.vm.provision 'Configure project runtimes', type: 'shell' do |s|
+      s.path = script_dir + '/configure-runtimes.sh'
+      s.args = [cli, node, *projects.values.map(&:last).uniq]
+      s.env = {'HS_PROJECTS'=>Base64.strict_encode64(JSON.generate(projects)),
+               'HS_LIMITS'=>Base64.strict_encode64(JSON.generate(limits))}
+    end
+
     # Install opt-in features
     if settings.has_key?('features')
       if settings.has_key?('in-flight-service')
@@ -419,24 +525,9 @@ class Homestead
         config.vm.provision "shell" do |s|
           s.name = "Installing " + feature_name
           s.path = feature_path
-          s.env = feature_variables.transform_values(&:to_s)
+          s.env = feature_variables.transform_values { |v| v.is_a?(Array) ? v.join(' ') : v.to_s }
           s.sensitive = true
         end
-      end
-    end
-
-    # Enable Services
-    if settings.has_key?('services')
-      settings['services'].each do |service|
-        service['enabled'].each do |enable_service|
-          config.vm.provision "enable #{enable_service}", type: "shell", inline: "sudo systemctl enable #{enable_service}"
-          config.vm.provision "start #{enable_service}", type: "shell", inline: "sudo systemctl start #{enable_service}"
-        end if service.include?('enabled')
-
-        service['disabled'].each do |disable_service|
-          config.vm.provision "disable #{disable_service}", type: "shell", inline: "sudo systemctl disable #{disable_service}"
-          config.vm.provision "stop #{disable_service}", type: "shell", inline: "sudo systemctl stop #{disable_service}"
-        end if service.include?('disabled')
       end
     end
 
@@ -461,34 +552,40 @@ class Homestead
 
       settings['sites'].each do |site|
 
-        # Create SSL certificate
-        config.vm.provision 'shell' do |s|
-          s.name = 'Creating Certificate: ' + site['map']
-          s.path = script_dir + '/create-certificate.sh'
-          s.args = [site['map']]
-        end
-
-        if site['wildcard'] == 'yes'
-          config.vm.provision 'shell' do |s|
-            s.name = 'Creating Wildcard Certificate: *.' + site['map']
-            s.path = script_dir + '/create-certificate.sh'
-            s.args = ['*.' + site['map']]
-          end
-        end
-
         type = site['type']
+        tls = site.fetch('ssl', type == 'thinkphp' ? false : 443)
+        unless tls == false && type == 'thinkphp'
+          raise ArgumentError, 'ssl must be a port' unless tls.to_s.match?(/\A[1-9]\d{0,4}\z/) && tls.to_i <= 65535
+        end
+        if site.key?('port') && !(site['port'].to_s.match?(/\A[1-9]\d{0,4}\z/) && site['port'].to_i <= 65535)
+          raise ArgumentError, 'Invalid HTTP port'
+        end
+        listen80 = site.fetch('listen80', true)
+        unless [true, false].include?(listen80) && (listen80 || (site['port'] && site['port'].to_i != 80))
+          raise ArgumentError, 'listen80: false requires an independent HTTP port'
+        end
+        if tls
+          config.vm.provision 'shell' do |s|
+            s.name = 'Creating Certificate: ' + site['map']
+            s.path = script_dir + '/create-certificate.sh'
+            s.args = [site['map']]
+          end
+
+          if site['wildcard'] == 'yes'
+            config.vm.provision 'shell' do |s|
+              s.name = 'Creating Wildcard Certificate: *.' + site['map']
+              s.path = script_dir + '/create-certificate.sh'
+              s.args = ['*.' + site['map']]
+            end
+          end
+
+        end
+
         index, fallback = site_entries(site, type)
         site['xhgui'] = site['xhgui'].to_s if site.key?('xhgui')
         load_balancer = settings['load_balancer'] ||= false
         http_port = load_balancer ? '8111' : '80'
         https_port = load_balancer ? '8112' : '443'
-
-        if load_balancer
-          config.vm.provision 'shell' do |s|
-            s.path = script_dir + '/install-load-balancer.sh'
-            s.args = [site['map']]
-          end
-        end
 
         config.vm.provision 'shell' do |s|
           s.name = 'Creating Site: ' + site['map']
@@ -519,11 +616,13 @@ class Homestead
           # Convert the site & any options to an array of arguments passed to the
           # specific site type script (defaults to laravel)
           s.path = site_script(type)
+          extra = listen80 && !load_balancer && site.fetch('port', 80).to_i != 80
+          s.env = {'HS_EXTRA_PORT'=>extra ? '80' : '', 'HS_TLS'=>tls ? 'on' : 'off'}
           s.args = [
               site['map'],                # $1
               site['to'],                 # $2
               site['port'] ||= http_port, # $3
-              site['ssl'] ||= https_port, # $4
+              tls ? (site['ssl'] || https_port) : '', # $4
               site['php'] || '',          # $5
               params ||= '',              # $6
               site['xhgui'] ||= '',       # $7
@@ -536,7 +635,7 @@ class Homestead
           ]
 
           # Should we use the wildcard ssl?
-          if site['wildcard'] == 'yes' or site['use_wildcard'] == 'yes'
+          if tls && (site['wildcard'] == 'yes' || site['use_wildcard'] == 'yes')
             if site['use_wildcard'] != 'no'
               if site['type'] != 'apache'
                 config.vm.provision 'shell' do |s|
@@ -559,6 +658,18 @@ class Homestead
                   s.args = [site['map']]
                 end
               end
+            end
+          end
+
+          unless index.empty?
+            config.vm.provision 'Check entry: ' + site['map'], type: 'shell' do |s|
+              s.args = [site['to'], fallback.end_with?('.php') ? fallback : '-', *index.split]
+              s.inline = <<~'SH'
+                root=$1; entry=$2; shift 2; found=no
+                for file in "$@"; do if test -f "$root/$file"; then found=yes; break; fi; done
+                if test "$found" = no; then echo "Warning: no index found in $root" >&2; fi
+                if test "$entry" != - && ! test -f "$root/$entry"; then echo "Warning: missing $root/$entry" >&2; fi
+              SH
             end
           end
 
@@ -621,6 +732,14 @@ class Homestead
             s.args = [site['map'].tr('^A-Za-z0-9', '')]
           end
         end
+      end
+    end
+
+    if settings['load_balancer'] && !sites.empty?
+      certificate = sites.reverse.find { |site| site.fetch('ssl', site['type'] != 'thinkphp') }
+      config.vm.provision 'shell' do |s|
+        s.path = script_dir + '/install-load-balancer.sh'
+        s.args = certificate ? [certificate['map']] : []
       end
     end
 
@@ -697,6 +816,21 @@ class Homestead
       end
     end
 
+    # Enable Services
+    if settings.has_key?('services')
+      settings['services'].each do |service|
+        service['enabled'].each do |enable_service|
+          config.vm.provision "enable #{enable_service}", type: "shell", inline: "sudo systemctl enable #{enable_service}"
+          config.vm.provision "start #{enable_service}", type: "shell", inline: "sudo systemctl start #{enable_service}"
+        end if service.include?('enabled')
+
+        service['disabled'].each do |disable_service|
+          config.vm.provision "disable #{disable_service}", type: "shell", inline: "sudo systemctl disable #{disable_service}"
+          config.vm.provision "stop #{disable_service}", type: "shell", inline: "sudo systemctl stop #{disable_service}"
+        end if service.include?('disabled')
+      end
+    end
+
     # Create Minio Buckets
     if settings.has_key?('buckets') && enabled.include?('minio')
       settings['buckets'].each do |bucket|
@@ -709,7 +843,7 @@ class Homestead
     end
 
     if settings['update_composer']
-      config.vm.provision 'Update Composer', type: 'shell', inline: "/usr/bin/php#{DEFAULT_PHP} /usr/local/bin/composer self-update --no-progress"
+      config.vm.provision 'Update Composer', type: 'shell', inline: "/usr/bin/php#{DEFAULT_PHP} /usr/local/bin/composer211 self-update --no-progress"
     end
 
     # Add config file for ngrok

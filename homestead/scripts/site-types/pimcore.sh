@@ -48,11 +48,11 @@ block="# mime types are covered in nginx.conf by:
 
 server {
     listen ${3:-80};
+    ${HS_EXTRA_PORT:+listen 80;}
     listen ${4:-443} ssl http2;
     server_name $1;
     root \"$2\";
 
-    client_max_body_size 100M;
     index index.php;
 
     access_log off;
