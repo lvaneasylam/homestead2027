@@ -1,0 +1,102 @@
+name: Source release
+run-name: Source release ${{ inputs.tag || github.event.release.tag_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '新版本号，例如 v15.0.1（从 main 发布）'
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-release-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: 核对版本和来源
+        run: |
+          [[ "$TAG" =~ ^v15\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+          else
+            test "$GITHUB_REF" = "refs/tags/$TAG"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789 # v3.4.0
+        with:
+          version: '1.16.3'
+      - name: 初始化 Packer 插件
+        env:
+          PACKER_GITHUB_API_TOKEN: ${{ github.token }}
+        run: bash "settler/build.sh" init
+      - name: 准备 PHP 包名检查所需的两份索引
+        run: |
+          for arch in arm64 amd64; do
+            curl -fsSL --retry 3 --max-time 45 "https://packages.sury.org/php/dists/noble/main/binary-$arch/Packages.gz" -o "builds/$arch.gz"
+            gzip -t "builds/$arch.gz"
+          done
+      - name: 运行回归测试和六组模板校验（不构建虚拟机）
+        run: bash "tests/check.sh" --packer
+
+  publish:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 从已校验的提交生成源码 ZIP 和 SHA256
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          base="homestead2027-$TAG"
+          git archive --format=zip --prefix="$base/" -o "$base.zip" "$GITHUB_SHA" -- README.md docs homestead settler tests spec .gitignore
+          unzip -tq "$base.zip"
+          unzip -Z1 "$base.zip" > manifest.txt
+          if grep -E '/(builds|\.vagrant|\.cache|\.git)/|/homestead/Homestead\.(yaml|json)$|/(\.env|id_rsa)$|\.(box|iso|log|pem|key)$' manifest.txt; then
+            exit 1
+          fi
+          sha256sum "$base.zip" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: 创建正式版或为手动发布的版本添加附件
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="homestead2027-$TAG.zip"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+            if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+              echo '版本标签已存在，不覆盖。' >&2
+              exit 1
+            fi
+            cat > notes.md <<EOF
+          **源码发行版，不包含预构建的 Vagrant Box。**
+
+          1. 下载 \`$zip\` 和 \`SHA256SUMS\`，在同一目录执行 \`shasum -a 256 -c SHA256SUMS\`。
+          2. 解压源码，按[构建指南]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/docs/BUILD.md)准备本机工具。Apple Silicon + Parallels 示例：\`bash "settler/release.sh" parallels\`。
+          3. 已有匹配 Box 可以直接参考[快速开始]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/README.md#快速开始)。
+
+          [GitHub Actions 校验记录]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)：Ruby、Python、Shell、FPM 及六组 Packer 模板。未执行虚拟机镜像构建。
+          EOF
+            gh release create "$TAG" "$zip" SHA256SUMS --target "$GITHUB_SHA" --title "Homestead 2027 $TAG" --notes-file notes.md
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+            gh release upload "$TAG" "$zip" SHA256SUMS
+          fi

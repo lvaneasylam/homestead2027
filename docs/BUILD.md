@@ -10,6 +10,12 @@
 | 本机已有 `local/homestead2027` 15.0.1，架构和 provider 均匹配 | 直接[创建开发机](#使用新环境)，无需安装 Packer 或重复构建。 |
 | 已有来自可信来源的 `.box` 和校验值 | 核对来源与 SHA256，按[导入已有镜像](#导入已有镜像)执行。不要复制别人的 `.vagrant/`。 |
 
+## GitHub 源码发布（维护者）
+
+推荐在 **Actions → Source release → Run workflow** 选择 `main`，输入未使用的版本号（如 `v15.0.1`），确认源码中的默认版本与预期一致。工作流不改写版本号。GitHub 先运行项目测试和三种 provider × 两种架构的模板校验，通过后再从同一个提交生成源码 ZIP、`SHA256SUMS` 和正式 Release。失败时查看运行日志，不要重复使用已发布的版本号。
+
+如果直接在 Releases 页面发布，`published` 事件也会校验该标签并追加上述附件，不覆盖同名文件。此时 Release 已经可见，校验失败不会撤回它。两种方式都不构建、上传或托管 `.box`，也不启动本地虚拟机。下载用户不需要配置 Actions。
+
 ## 先决条件
 
 - 原生 ARM64 或 AMD64，Bash、Ruby（含 minitest）、Python 3.9+、shasum、Vagrant 2.4+、Packer 1.11+（本次为 1.16.3）。使用可访问 Ubuntu、Sury、GitHub、Composer、npm、Node.js 的网络。构建机为 4 vCPU、6144 MiB、64 GiB 动态盘，验收机会另占空间。确保 192.168.56.57 与 192.168.56.58 未被占用。

@@ -29,6 +29,8 @@
 
 以下以 **Apple Silicon Mac + Parallels Desktop** 为例。第一次使用请先看[从源码创建本地 Box](docs/BUILD.md#从源码创建本地-box)，里面有工具检查、构建命令、成功标志和失败恢复。使用已有 Box 时只需要 Vagrant 2.4+、`vagrant-parallels` 和可用的 `prlctl`，不需要 Packer。
 
+从 [GitHub Releases](https://github.com/lvaneasylam/homestead2027/releases/latest) 下载 `homestead2027-v15.x.y.zip` 和 `SHA256SUMS`，在下载目录执行 `shasum -a 256 -c SHA256SUMS`，看到 `OK` 后解压。校验文件对应同一版本的命名附件，不适用于 GitHub 自动生成的 `Source code (zip)`。
+
 ### 1. 准备本地 Box
 
 **源码不包含 `.box` 镜像。** `local/homestead2027` 是本地注册名，不是可自动下载的公共镜像地址。在项目根目录执行 `vagrant box list`，根据结果选择一种方式：
