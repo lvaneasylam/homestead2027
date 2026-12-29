@@ -4,7 +4,7 @@
 
 **下载 v15.0.1**： [源码 ZIP](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/homestead2027-v15.0.1.zip) · [SHA256 校验文件](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/SHA256SUMS) · [版本说明](https://github.com/lvaneasylam/homestead2027/releases/tag/v15.0.1) · [最新发行版](https://github.com/lvaneasylam/homestead2027/releases/latest)
 
-[快速开始](#快速开始) · [配置枚举](#配置枚举) · [多站点配置](#多站点配置) · [从旧版迁移](docs/UPGRADE.md) · [选装功能](docs/COMPATIBILITY.md) · [构建指南](docs/BUILD.md) · [验收记录](docs/VERIFICATION.md)
+**[在线生成 Homestead.yaml](https://lvaneasylam.github.io/homestead2027/)** · [快速开始](#快速开始) · [可视化配置](#可视化配置) · [配置枚举](#配置枚举) · [多站点配置](#多站点配置) · [从旧版迁移](docs/UPGRADE.md) · [选装功能](docs/COMPATIBILITY.md) · [构建指南](docs/BUILD.md) · [验收记录](docs/VERIFICATION.md)
 
 ## 为什么继续做 Homestead？
 
@@ -154,6 +154,17 @@ vagrant ssh -c 'findmnt -T "$HOME/code"; ls -1 "$HOME/code"'
 
 - **连接超时**：用 `vagrant ssh` 登录后，检查 `ip -br -4 addr`、`sudo ufw status verbose` 和 SSH 服务。若确认 UFW 拦截，只放行宿主私网地址。例如来宾私网接口为 `eth1`、宿主为 `192.168.56.1`、来宾为 `192.168.56.57` 时，在来宾执行 `sudo ufw allow in on eth1 from 192.168.56.1 to 192.168.56.57 port 22 proto tcp`。请按实际网络替换，不要向整个局域网开放。
 - **提示 `Permission denied (publickey)`**：核对 `Homestead.yaml` 的 `authorize` 是否指向宿主机的公钥文件（如 `~/.ssh/id_ed25519.pub`），修改后在宿主执行 `vagrant provision`。无需复制私钥到来宾或开启密码登录。
+
+## 可视化配置
+
+**[打开在线配置生成器](https://lvaneasylam.github.io/homestead2027/)**，无需安装依赖。表单填写的域名、路径和选项只在当前浏览器处理，不会上传。
+
+离线使用：右键[下载 HTML](https://raw.githubusercontent.com/lvaneasylam/homestead2027/main/docs/index.html) 另存为 `index.html`，或双击仓库中的 [`docs/index.html`](docs/index.html)。已发布的 v15.0.1 源码包不含此页面。
+
+1. 在「站点配置」中填写域名、站点类型及虚拟机内的根目录，核对下方共享目录。可复制站点，在「高级设置」中指定端口、首页和动态入口。
+2. 在「基础环境」中选择平台和全局版本，按需勾选功能、配置网络和镜像源。未单独指定 PHP 或 Node.js 的站点会继承全局设置。
+3. 核对 YAML 预览，点击「下载配置文件」。**先备份原配置**，再把下载的 `Homestead.yaml` 放进 `homestead/`。页面从示例开始生成新配置，不读取或合并旧文件。关闭或刷新前请保存。
+4. 在 `homestead/` 执行 `vagrant validate`，首次启动见[快速开始](#快速开始)。页面只检查表单规则，不能确认本机路径、地址和端口是否可用。自定义域名还需配置宿主机 hosts 或 DNS。
 
 ## 配置枚举
 

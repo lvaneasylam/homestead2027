@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>配置生成器 · Homestead 2027</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23f35329' d='M16 1 31 9 16 17 1 9zM1 13l15 8 15-8v5l-15 8-15-8zM1 21l15 8 15-8v4l-15 7-15-7z'/%3E%3C/svg%3E">
+<style>
+:root{--accent:#e9491b;--hot:#fa5629;--ink:#202329;--muted:#686e78;--rule:#e4e6e9;--soft:#f7f8f9;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--error:#bc301d}
+
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f5f6f8;font:14px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button,a.link{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap}
+button{border:0;background:transparent;padding:0;font-weight:500;border-radius:7px;transition:background .15s,color .15s,border-color .15s}
+button:hover:not(:disabled),a:hover{color:var(--accent)}
+button:disabled{cursor:not-allowed;opacity:.42}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fc885c;outline-offset:3px}
+button svg,.icon{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
+button svg{pointer-events:none}
+.row{display:flex;align-items:center;gap:10px}
+.apart{justify-content:space-between}
+.wrap{width:min(1240px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--rule)}
+header .wrap{height:68px}
+.brand{font:bold 21px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;letter-spacing:-.7px;gap:11px}
+.brand strong{font-weight:700;color:var(--hot)}
+.logo{width:35px;height:37px}
+.links{gap:22px;color:#474e58}
+.links button,.link{font-size:14px;font-weight:500}
+.links .sep,.controls .sep{height:18px;width:1px;background:var(--rule)}
+.links .gh{width:19px;height:19px}
+.links .arrow{width:14px;height:14px;color:#838893;margin-left:-4px}
+
+.intro{padding:34px 0 26px;gap:16px}
+h1{font-size:31px;letter-spacing:-.8px;line-height:1.3;font-weight:700}
+.version{font:12px/1.75 var(--mono);color:#676b73;background:#ebecef;border:1px solid #e0e2e6;border-radius:5px;padding:0 7px;margin-left:3px}
+.intro p{margin-top:8px;color:var(--muted)}
+.intro code{font:13.5px var(--mono)}
+.actions{gap:12px}
+.btn{border:1px solid #dadde2;background:white;border-radius:8px;padding:0 16px;height:42px;box-shadow:0 1px 2px #161a2307;font-weight:550}
+.btn:hover:not(:disabled){border-color:#f6a587;background:#fff8f5}
+.primary{background:var(--hot);color:#fff;border-color:#ef4f23;box-shadow:0 2px 3px #e046181a}
+.primary:hover:not(:disabled){background:#e7481d;color:#fff;border-color:#e7481d}
+.small{height:34px;font-size:13px;padding:0 12px;gap:5px;border-radius:7px}
+.small svg{width:16px}
+.mini{width:32px;height:32px;color:#737984}
+.mini:hover:not(:disabled){background:#eceef1}
+.mini svg{width:16px;height:16px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);gap:24px;align-items:start;padding-bottom:46px}
+.card,.preview{border-radius:14px;overflow:hidden;box-shadow:0 2px 5px #16233505,0 1px 2px #16233504}
+.card{background:#fff;border:1px solid var(--rule)}
+.tabs{display:flex;align-items:stretch;justify-content:space-between;overflow-x:auto;padding:0 24px;border-bottom:1px solid var(--rule);scrollbar-width:thin;gap:12px}
+.tabs button{height:61px;padding:0 4px;color:#626973;position:relative;border-radius:0;font-weight:500}
+.tabs button[aria-pressed=true]{color:var(--accent);font-weight:650}
+.tabs button[aria-pressed=true]:after{content:'';position:absolute;left:0;bottom:0;right:0;height:3px;border-radius:3px 3px 0 0;background:var(--hot)}
+.tabs button.issue:before{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:var(--error);right:-3px;top:13px}
+
+#editor{padding:24px 26px 28px}
+h2{font-size:18px;line-height:1.45;letter-spacing:-.25px;font-weight:650}
+.count{font:600 12px/21px var(--mono);background:#f0f1f4;color:#616876;border-radius:6px;padding:0 7px}
+.section{margin-bottom:17px;min-height:32px}
+.section~.section{margin-top:27px}
+h3{font-size:14px;margin:22px 0 10px;font-weight:600}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 16px;line-height:1.7}
+.panel{border:1px solid #dee1e5;border-radius:10px;overflow:hidden}
+.panel+.panel{margin-top:14px}
+.panelTop{background:#f9fafb;min-height:54px;padding:10px 13px 10px 18px;gap:6px}
+.panelTop button.title{flex:1;min-width:0;justify-content:flex-start;text-align:left;gap:11px;font-weight:600;font-size:15px;color:#262a32}
+.title span{overflow:hidden;text-overflow:ellipsis}
+.title .icon{width:19px;height:19px;color:var(--accent)}
+.panelTop .sep{height:16px;border-right:1px solid #dfe1e5;margin:0 5px}
+.panelBody{border-top:1px solid var(--rule);padding:20px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.wide{grid-column:1/-1}
+.field{min-width:0;display:block}
+.label{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:550;margin-bottom:7px;color:#373c46}
+.label b{color:var(--accent);font-weight:500}
+.control{display:block;position:relative}
+.control>.icon,.control>.tag,.control>.chev{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;left:13px;color:#828894;width:17px;height:17px}
+.control>.chev{right:12px;left:auto;width:15px;height:15px;color:#49505a}
+.control>.tag{width:24px;height:20px;display:flex;align-items:center;justify-content:center;left:11px}
+.control>.tag>.icon{height:20px;width:21px}
+.control>.tag .ic-php{width:25px}
+.control>.tag .ic-laravel{color:#ff392b}
+.control>.tag .ic-node{color:#45914b}
+
+input:not([type=checkbox]),select{appearance:none;background:white;border:1px solid #d8dce1;height:41px;outline:0;border-radius:7px;padding:0 12px;width:100%;min-width:0;box-shadow:0 1px 2px #18223004;font-size:14px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:#9298a2}
+select{padding-right:34px;cursor:pointer;text-overflow:ellipsis}
+input:hover,select:hover{border-color:#afb6bf}
+input:not([type=checkbox]):focus,select:focus{border-color:#f17e56;box-shadow:0 0 0 3px #fb592213}
+.control>.icon+input{padding-left:39px}
+.control>.tag+select{padding-left:43px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;flex-shrink:0;margin:0}
+.check{display:flex;gap:9px;align-items:center;cursor:pointer;font-size:14px;min-height:32px}
+.more{margin-top:19px;padding-top:15px;border-top:1px solid #eceef0;font-size:13px}
+.more>button{color:#565d68;font-weight:500;gap:7px}
+.more .grid{margin-top:16px}
+.more svg{width:15px;height:15px}
+.more>button .icon:last-child{width:14px}
+.panelBody:has(.more){padding-bottom:15px}
+.sub{color:#858b94;font-size:12px;font-weight:400;margin-left:3px}
+.folder{display:grid;grid-template-columns:1fr 18px 1fr 32px;align-items:center;gap:11px;margin-bottom:14px}
+.folder .mini,.folder>.icon{margin-top:26px;color:#777d86}
+.divider{height:1px;background:var(--rule);margin:23px 0}
+.callout{display:flex;align-items:flex-start;gap:9px;color:#626975;border-radius:8px;background:var(--soft);padding:12px 14px;line-height:1.7;font-size:13px;margin-top:16px;overflow-wrap:anywhere}
+.callout .icon{margin-top:2px;width:16px}
+.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.options .check{border:1px solid var(--rule);border-radius:7px;padding:10px 11px;overflow-wrap:anywhere;font-size:13.5px}
+.options .check:has(:checked){background:#fff6f1;border-color:#ffb89e}
+.options .check:hover{border-color:#ff936d}
+.group{margin-top:18px}
+.selected{color:var(--accent);font-size:13px}
+.features .hint{margin:0 0 10px}
+.error{color:var(--error);font-size:12px;margin-top:5px;display:block}
+.field.invalid [data-key]{border-color:#d2503b}
+.warn{color:#944616;background:#fff6e9}
+.danger{color:var(--error);background:#fff3f1}
+.notice button{white-space:normal;text-align:left}
+.notice .callout{margin:0 0 16px}
+.empty{padding:18px;text-align:center;background:var(--soft);color:var(--muted);border-radius:8px}
+.preview{position:sticky;top:20px;display:flex;flex-direction:column;background:#1c1f26;color:#ebedf0;height:clamp(550px,calc(100vh - 232px),840px);box-shadow:0 4px 12px #161b270d}
+.bar{min-height:62px;padding:0 19px 0 22px;background:#24272f;border-bottom:1px solid #353944;font:550 14px var(--mono)}
+.bar .ic-file{color:#ff875d;width:19px;height:21px}
+.controls{gap:9px}
+.controls button{height:32px;gap:7px;color:#d1d5df;font:13px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;padding:0 5px}
+.controls button:hover:not(:disabled){background:#393d48;color:#fff}
+.controls svg{width:16px;height:16px}
+.controls .sep{background:#42464e}
+.codebox{flex:1;min-height:0;overflow:auto;padding:17px 0;font:13.5px/1.72 var(--mono);scrollbar-color:#515661 transparent;scrollbar-width:thin;tab-size:2}
+.line{white-space:pre;display:block;width:max-content;min-width:100%;padding-right:22px}
+.line:before{display:inline-block;content:attr(data-n);min-width:29px;text-align:right;margin:0 21px 0 10px;color:#717887;user-select:none}
+.line:hover{background:#ffffff06}
+.line.changed{background:#ffffff0b;box-shadow:inset 2px 0 #ff8556}
+.tabs button:focus-visible{outline-offset:-4px;border-radius:5px}
+.tabs{scrollbar-width:none}
+.foot button.status:hover{color:white}
+.preview.big .codebox{padding-bottom:40px}
+.preview.big .bar{min-height:58px}
+.key{color:#8dc7ff}
+.string{color:#a9dda7}
+.number{color:#ffb77b}
+.bool{color:#d6a4fd}
+.comment{color:#8a93a4}
+.dash{color:#ffc48c}
+.foot{min-height:42px;padding:0 20px;font:12px var(--mono);color:#aeb4c0;border-top:1px solid #343840;background:#22252c}
+.status{color:#adc4b8;font:12px -apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;gap:8px}
+.status:before{content:'';width:7px;height:7px;background:#54d495;border-radius:50%}
+.status.bad{color:#ffae94}
+.status.bad:before{background:#ff8158}
+.preview.big{position:fixed;inset:4vh 8vw;height:auto;z-index:5;box-shadow:0 0 0 100vmax #11141ab0}
+.big .codebox{font-size:15px}
+body:has(.big),body:has(dialog[open]){overflow:hidden}
+dialog{border:0;border-radius:14px;color:var(--ink);padding:28px;width:min(480px,92vw);box-shadow:0 12px 45px #0002}
+dialog::backdrop{background:#16182080}
+dialog h2{margin-bottom:15px}
+dialog p,dialog ol{line-height:1.9;margin:12px 0;overflow-wrap:anywhere}
+dialog ol{padding-left:23px}
+dialog code{background:#f0f2f4;border-radius:4px;padding:2px 4px;font:13px var(--mono)}
+dialog .row{justify-content:flex-end;margin-top:20px}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:8px;padding:12px 22px;color:#fff;background:#15171c;box-shadow:0 4px 20px #0002;font-size:14px;z-index:9;max-width:92vw;width:max-content}
+#toast:empty,.mobile{display:none}
+
+@media(max-width:1140px){
+.wrap{width:94%}
+.workspace{gap:17px}
+.tabs{padding:0 16px;gap:8px}
+.tabs button{font-size:13px;gap:5px}
+.tabs svg{width:16px}
+#editor{padding:20px}
+.options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid{gap:14px}
+.panelBody{padding:16px}
+.codebox{font-size:13px}
+.line:before{margin:0 14px 0 5px}
+}
+
+@media(max-width:960px){.workspace{grid-template-columns:1fr}
+.wrap{width:min(740px,94%)}
+.preview{position:static;height:540px}
+.mobile{display:inline-flex}
+.intro{padding:24px 0 20px}
+.intro p{display:none}
+.actions{gap:8px}
+.actions .btn{padding:0 12px}
+.tabs button{font-size:14px}
+.tabs{padding:0 22px}
+.preview.big{inset:2vh 3vw}
+.intro h1{font-size:26px}
+}
+
+@media(max-width:620px){
+.wrap{width:calc(100% - 28px)}
+header .wrap{height:59px}
+.brand{font-size:18px;gap:7px}
+.logo{width:29px;height:32px}
+.links{gap:12px}
+.links .link span,.links .arrow{display:none}
+.links button{font-size:13px;gap:5px}
+.intro{flex-wrap:wrap;gap:15px;padding:20px 0 16px}
+.actions{width:100%}
+.actions .btn{height:40px;gap:6px}
+.primary{flex:1}
+.tabs{padding:0 7px;gap:0}
+.tabs button{gap:4px;flex-direction:column;font-size:12px;height:62px;padding:0 2px;flex:1}
+.tabs svg{width:18px}
+.card,.preview{border-radius:11px}
+#editor{padding:16px 13px}
+.panelTop{padding:8px;gap:1px;min-height:48px}
+.panelTop button.title{font-size:14px;gap:7px}
+.title .icon{width:16px}
+.panelBody{padding:14px}
+.grid,.options{gap:12px}
+.grid,.folder{grid-template-columns:1fr}
+.folder{position:relative;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--rule)}
+.folder>.icon{display:none}
+.folder .mini{margin:0;position:absolute;right:0;top:-6px;height:24px}
+.folder .control input{width:100%}
+.section{margin-bottom:13px}
+h2{font-size:17px}
+.options{gap:7px}
+.options .check{padding:9px 7px;gap:6px;font-size:13px}
+.bar{padding:0 12px;font-size:13px;min-height:52px}
+.bar .row{gap:6px}
+.foot{padding:0 13px}
+.codebox,.big .codebox{font-size:12px}
+.line:before{margin-right:10px}
+.field .control input,.field .control select{font-size:16px}
+.intro .version{font-size:11px}
+.btn{padding:0 11px}
+.panelTop .sep{margin:0 3px}
+.mini{width:29px}
+}
+
+</style>
+</head>
+<body>
+<header><div class="wrap row apart">
+  <div class="brand row"><svg aria-hidden="true" viewBox="0 0 36 38" class="logo" fill="#fa5629"><path d="M18 1 34 10 18 19 2 10Z"/><path d="m2 14 16 9 16-9v6L18 29 2 20Z"/><path d="m2 24 16 9 16-9v5l-16 9-16-9Z"/></svg><span>Homestead <strong>2027</strong></span></div>
+  <div class="links row"><button data-do="help" data-icon="book">使用指南</button><span class="sep"></span><a class="link" href="https://github.com/lvaneasylam/homestead2027" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库"><svg class="gh" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2.14c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.71 1.25 3.37.96.11-.74.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a10.94 10.94 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.13v3.16c0 .31.21.68.79.56A11.5 11.5 0 0 0 12 .8Z"/></svg><span>GitHub</span><svg class="icon arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18 18 6M6 6h12v12"/></svg></a></div>
+</div></header>
+<main class="wrap">
+  <div class="intro row apart">
+    <div><div class="row"><h1>配置生成器</h1><span class="version">v15.0.1</span></div><p>可视化编辑 <code>Homestead.yaml</code>，所有配置仅在本地处理。</p></div>
+    <div class="actions row"><button class="btn" data-do="reset" data-icon="reset">重置</button><button class="btn mobile" data-do="expand" data-icon="file">预览</button><button class="btn primary" data-do="download" data-icon="download">下载配置文件</button></div>
+  </div>
+  <div class="workspace">
+    <section class="card" aria-label="编辑配置"><nav class="tabs" aria-label="配置分类"></nav><div id="editor"></div></section>
+    <aside class="preview" aria-label="实时预览">
+      <div class="bar row apart"><div class="row" data-icon="file">Homestead.yaml</div><div class="controls row"><button data-do="copy" data-icon="copy">复制</button><span class="sep"></span><button data-do="expand" id="expand" aria-label="放大预览" title="放大预览" data-icon="expand"></button></div></div>
+      <div class="codebox" role="region" aria-label="YAML 内容" tabindex="0"></div>
+      <div class="row apart foot"><button class="status row" data-do="problem"></button><span id="lines"></span></div>
+    </aside>
+  </div>
+</main>
+<dialog id="modal" aria-labelledby="dialog-title"></dialog><div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths = {
+  book:'M12 6c-4-3-7-3-10-2v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15',
+  reset:'M3 11a9 9 0 1 1 2.6 7M3 4v7h7', download:'M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4',
+  file:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6M10 12l-2 2 2 2m4-4 2 2-2 2',
+  globe:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20',
+  sliders:'M3 6h4m4 0h10M3 18h10m4 0h4M7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+  box:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+  grid:'M3 3h7v7H3zM14 14h7v7h-7zM3 14h7v7H3zM14 6.5h7M17.5 3v7',
+  network:'M9 2h6v6H9zM2 16h6v6H2zm14 0h6v6h-6zM12 8v4M5 16v-4h14v4',
+  layers:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  folder:'M3 5a1 1 0 0 1 1-1h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Z',
+  copy:'M9 11a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2zM15 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1',
+  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',close:'M5 5l14 14M19 5 5 19',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  plus:'M12 4v16M4 12h16',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',arrow:'M3 12h18m-6-6 6 6-6 6',
+  info:'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0M12 11v5m0-9v.5',
+  laravel:'m2 4 5-2 5 2.5v6L16 13V7l3.5-2L23 7v6l-4 2v4l-8 4-9-5zM2 4l5 3 5-2.5M7 7v10l12-6 4 2M16 7l3 2 4-2m-4 2v2m0 4-8 4v4m0-4-4-2',
+  node:'M12 1 2.5 6.5v11L12 23l9.5-5.5v-11zM9 9v6q0 3-3 1m11-6q-1-2-4-1.5c-3 1-1 3.5 1 3.5 5 0 3 5-2 3',
+  gear:'m10 2 4 0 .6 2.5 2 .9L19 4l2.6 3.5-1.8 2 .4 2.1 2.1 1.5-1.5 4-2.7-.2-1.5 1.6-.3 2.7-4.3.8-1.3-2.3-2-.8L6.2 20 3 17l1.2-2.5-.6-2L1.5 11l1.2-4 2.7.1L7 5.4z M15.2 12a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 1 1 6.4 0'
+};
+function icon(name,cls=''){
+  if(name==='php') return '<svg class="icon ic-php" viewBox="0 0 32 20" aria-hidden="true"><ellipse cx="16" cy="10" rx="15.5" ry="8.2" fill="#858fbc"/><text x="4" y="13.5" font-family="Arial" font-style="italic" font-size="13" font-weight="700" fill="white">php</text></svg>';
+  return `<svg aria-hidden="true" class="icon ic-${name} ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='laravel'?1.5:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+}
+$$('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+const php=['5.6','7.0','7.1','7.2','7.3','7.4','8.0','8.1','8.2','8.3','8.4','8.5','8.6'];
+const nodes=['24','22','20','18','16','14','26',['custom','自定义版本…']];
+const types={laravel:'Laravel',php:'PHP',thinkphp:'ThinkPHP',thinkphp5:'ThinkPHP 5',thinkphp6:'ThinkPHP 6',thinkphp8:'ThinkPHP 8',fastadmin:'FastAdmin',yii:'Yii',symfony4:'Symfony 4',frontcontroller:'Front Controller',spa:'SPA',vue:'Vue',react:'React',static:'Static',proxy:'Nginx Proxy',go:'Go',golang:'Golang',wordpress:'WordPress',apache:'Apache','apache-proxy':'Apache Proxy',cakephp3:'CakePHP 3',elgg:'Elgg',magento:'Magento',modx:'MODX',phalcon:'Phalcon',pimcore:'Pimcore',silverstripe:'Silverstripe',statamic:'Statamic',symfony2:'Symfony 2',symfony:'Symfony',umi:'Umi',zf:'ZF',apigility:'Apigility',expressive:'Expressive',crystal:'Crystal（仅停用 Web 服务）'};
+const featureGroups={
+  '数据库与存储':{mysql:'MySQL',mariadb:'MariaDB',postgresql:'PostgreSQL',mongodb:'MongoDB',timescaledb:'TimescaleDB',minio:'MinIO',couchdb:'CouchDB',neo4j:'Neo4j',cassandra:'Cassandra',influxdb:'InfluxDB',dragonflydb:'DragonflyDB',eventstore:'EventStore'},
+  '开发工具与语言':{ohmyzsh:'Oh My Zsh',docker:'Docker',golang:'Go',python:'Python',pm2:'PM2',rustc:'Rust',rvm:'RVM','r-base':'R',crystal:'Crystal',wpcli:'WP-CLI',webdriver:'WebDriver',flyway:'Flyway',heroku:'Heroku CLI',ngrok:'ngrok',dockstead:'Dockstead'},
+  '搜索、队列与监控':{elasticsearch:'Elasticsearch',logstash:'Logstash',solr:'Solr',meilisearch:'Meilisearch',grafana:'Grafana',chronograf:'Chronograf',rabbitmq:'RabbitMQ',gearman:'Gearman',openresty:'OpenResty',xhprof:'XHProf',trader:'Trader',blackfire:'Blackfire'},
+  '额外启动 PHP-FPM':Object.fromEntries(php.map(v=>['php'+v.replace('.',''),'PHP '+v]))
+};
+const features=Object.assign({},...Object.values(featureGroups));
+const tools={apt:'APT',composer:'Composer',pip:'pip',npm:'npm / pnpm / Yarn',node:'Node.js (NVM)',go:'Go Modules'};
+const mirrors=[['auto','自动测速 · 国内优先'],['cn','国内源'],['official','官方源']];
+const tabs=[['globe','站点配置'],['sliders','基础环境'],['grid','可选功能'],['network','网络端口'],['layers','镜像源']];
+const site=(map='')=>({map,type:'laravel',to:'/home/vagrant/code/public',target:'8080',php:'',node:'',custom:'',port:'80',ssl:'443',listen80:true,index:'',routephp:'',wildcard:'no',use_wildcard:'',schedule:false,xhgui:false,advanced:false,collapsed:false});
+function initial(){return {
+  name:'homestead2027',load_balancer:false,provider:'parallels',version:'15.0.1',ip:'192.168.56.57',cpus:'2',memory:'4096',php:'8.6',node:'24',custom:'',
+  memory_limit:'512',upload_max_filesize:'256',post_max_size:'280',authorize:'',forward_agent:false,update_composer:false,gui:false,update_parallels_tools:false,
+  sites:[site('homestead2027.test')],folders:[{map:'./example',to:'/home/vagrant/code',type:''}],
+  features:{mysql:true},db:'homestead',backup:false,theme:'robbyrussell',plugins:'git',goVersion:'1.27.5',trader:'8.6',solr:'9.9.0',projection:'All',policy:'none',bucket:'',
+  port_transport:'nat',default_ports:true,ports:[],networks:[],mirror:'auto',mirrors:{}
+}}
+let state=initial(), tab=0, errors=[], yaml='',timer,previousFocus;
+function siteMode(type){
+  const go=['go','golang'].includes(type),proxy=go||['proxy','apache-proxy'].includes(type),think=type.startsWith('thinkphp'),html=['static','spa','vue','react'].includes(type);
+  return {go,proxy,think,html,php:!html&&!proxy&&type!=='crystal',entry:think||['laravel','php','fastadmin','yii','symfony4','frontcontroller'].includes(type),apache:type.startsWith('apache')};
+}
+const nodeValue=o=>o.node==='custom'?o.custom.trim():o.node;
+const get=key=>key.split('.').reduce((obj,k)=>obj[k],state)??'';
+const isPort=v=>/^[1-9]\d{0,4}$/.test(v)&&+v<=65535;
+const isIp=v=>/^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/.test(v)&&v.split('.').every(n=>+n<=255);
+const privateIp=v=>isIp(v)&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(v);
+const list=s=>s.trim().split(/[,，\s]+/).filter(Boolean);
+const engines=()=>['mysql','mariadb','postgresql','mongodb','influxdb','couchdb'].some(k=>state.features[k]);
+const field=(key,label,options=null,placeholder='',symbol='',required=false)=>{
+  const value=get(key),attr=`data-key="${key}" aria-label="${label}" ${required?'required':''}`;
+  const input=options?`<select ${attr}>${options.map(o=>{const [id,name]=Array.isArray(o)?o:[o,o];return `<option value="${esc(id)}" ${String(value)===id?'selected':''}>${esc(name)}</option>`}).join('')}</select>${icon('down','chev')}`:
+    `<input ${attr} value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false">`;
+  const img=symbol?options?`<span class="tag">${icon(symbol)}</span>`:icon(symbol):'';
+  return `<label class="field"><span class="label">${label}${required?'<b>*</b>':''}</span><span class="control">${img}${input}</span></label>`;
+};
+const check=(key,label)=>`<label class="check"><input type="checkbox" data-key="${key}" ${get(key)?'checked':''}><span>${label}</span></label>`;
+const wide=html=>`<div class="wide">${html}</div>`;
+const grid=html=>`<div class="grid">${html}</div>`;
+const note=(s,warn=false)=>`<div class="callout ${warn?'warn':''}">${icon('info')}<span>${s}</span></div>`;
+const btn=(action,label,symbol,index='',cl='mini')=>`<button class="${cl}" data-do="${action}" data-i="${index}" title="${label}" aria-label="${label}">${icon(symbol)}${cl==='mini'?'':label}</button>`;
+const section=(name,count,button='')=>`<div class="section row apart"><div class="row"><h2>${name}</h2>${count==null?'':`<span class="count">${count}</span>`}</div>${button}</div>`;
+const add=(group,name)=>btn('add-'+group,'添加'+name,'plus','','btn small');
+const del=(group,name,i)=>btn('del-'+group,'删除'+name,'trash',i);
+const empty=label=>`<p class="empty">暂无${label}，点击「添加${label}」进行配置</p>`;
+function renderSite(s,i){
+  const prefix='sites.'+i+'.',m=siteMode(s.type),f=(k,...args)=>field(prefix+k,...args),c=(k,l)=>check(prefix+k,l);
+  const header=`<div class="panelTop row"><button class="title" data-do="fold" data-i="${i}" aria-expanded="${!s.collapsed}">${icon('globe')}<span id="site-${i}">${esc(s.map||'新站点')}</span></button>${btn('duplicate','复制站点','copy',i)}${del('sites','站点',i)}<span class="sep"></span>${btn('fold',s.collapsed?'展开站点':'收起站点',s.collapsed?'down':'up',i)}</div>`;
+  if(s.collapsed) return `<article class="panel">${header}</article>`;
+  let fields=f('map','项目域名',null,'例如 app.test','',true)+f('type','站点类型',Object.entries(types),'',s.type==='laravel'?'laravel':m.html?'layers':m.proxy?'network':'box');
+  if(m.proxy){
+    fields+=wide(f('target',m.go?'本机后端端口':'后端地址或端口',null,'8080','network',true));
+    fields+=wide(note('这里只生成反向代理配置，后端程序需自行启动。'));
+  }else if(s.type==='crystal'){
+    fields+=wide(note('这是旧版特殊模板，会停止 Nginx 和 Apache，不会创建网站。',true));
+  }else{
+    fields+=wide(f('to','站点根目录',null,'/home/vagrant/code/public','folder',true));
+    if(m.php) fields+=f('php','PHP 版本',[['',`继承全局 (${state.php})`],...php],'','php');
+    fields+=f('node','Node.js 版本',[['',`继承全局 (${nodeValue(state)})`],...nodes],'','node');
+    if(s.node==='custom') fields+=f('custom','指定 Node.js 版本',null,'18.13.0');
+  }
+  let more='';
+  if(s.advanced){
+    let a=f('port','HTTP 端口',null,'80');
+    if(m.think) a+=f('tls','HTTPS', [['','关闭'],['on','指定端口']]);
+    if(!m.think||s.tls) a+=f('ssl','HTTPS 端口',null,'443');
+    if(!m.apache&&!state.load_balancer) a+=c('listen80','同时监听 80 端口');
+    if(m.entry||m.html) a+=wide(f('index','首页文件（按优先级用空格分隔）',null,m.html?s.type==='static'?'index.html index.htm':'index.html':m.think||s.type==='fastadmin'?'index.html index.htm index.php':'index.php'));
+    if(m.entry) a+=wide(f('routephp','PHP 动态入口（可选）',null,'留空自动选取首个 PHP 入口，不是路由定义文件'));
+    if(!m.think||s.tls) a+=f('wildcard','生成通配证书',[['no','否'],['yes','是']])+f('use_wildcard','使用通配证书',[['','跟随生成选项'],['no','否'],['yes','是']]);
+    if(m.php) a+=c('schedule','计划任务 · Artisan')+c('xhgui','启用 XHGui');
+    more=grid(a);
+  }
+  return `<article class="panel">${header}<div class="panelBody">${grid(fields)}${s.type==='crystal'?'':`<div class="more"><button data-do="advanced" data-i="${i}" aria-expanded="${s.advanced}">${icon('sliders')}高级设置${icon(s.advanced?'up':'down')}</button>${more}</div>`}</div></article>`;
+}
+function sitePage(){
+  const folders=state.folders.map((o,i)=>`<div class="group"><div class="folder">${field(`folders.${i}.map`,'宿主机目录',null,'~/code','folder',true)}${icon('arrow')}${field(`folders.${i}.to`,'虚拟机目录',null,'/home/vagrant/code','folder',true)}${del('folders','目录',i)}</div>${field(`folders.${i}.type`,'共享方式',[['','平台默认'],'nfs','smb','rsync','virtiofs'])}</div>`).join('');
+  return section('项目站点',state.sites.length,add('sites','站点'))+(state.sites.map(renderSite).join('')||empty('站点'))+section('共享目录',state.folders.length,add('folders','目录'))+(folders||empty('目录'))+note('站点根目录使用虚拟机内的路径。要共享所有项目，可将宿主机目录改为 ~/code。共享文件可双向修改，请只挂载可信目录。');
+}
+function basePage(){
+  let options=field('name','虚拟机名称',null,'homestead2027','',true)+field('provider','虚拟化平台',[['parallels','Parallels Desktop'],['virtualbox','VirtualBox'],['vmware_desktop','VMware Desktop']])+field('cpus','CPU 核心数',['1','2','4','6','8','12','16'])+field('memory','内存 (MiB)',['1024','2048','4096','6144','8192','12288','16384','32768'])+field('version','本地 Box 版本',null,'15.0.1')+field('ip','私网 IPv4',null,'192.168.56.57');
+  options+=state.provider==='parallels'?wide(check('update_parallels_tools','自动更新 Parallels Tools')):check('gui','显示虚拟机窗口');
+  if(state.provider==='virtualbox') options+=field('natdns','使用宿主 DNS',[['','默认 (on)'],'on','off'])+field('paravirt','半虚拟化接口',[['','平台默认'],'none','default','legacy','minimal','hyperv','kvm']);
+  return section('虚拟机')+grid(options)+`<h3>全局运行环境</h3>`+grid(field('php','PHP 版本',php,'','php')+field('node','Node.js 版本',nodes,'','node')+(state.node==='custom'?field('custom','指定 Node.js 版本',null,'18.13.0'):'')+field('memory_limit','PHP 内存上限 (MiB)')+field('upload_max_filesize','单文件上限 (MiB)')+field('post_max_size','请求上限 (MiB)')+check('update_composer','更新 Composer')+wide(check('load_balancer','启用 Nginx 负载均衡（默认后端端口 8111 / 8112）')))+note('站点未指定版本时使用全局设置。Composer 随 CLI PHP 自动选择，系统与 PHP 时区均为 Asia/Shanghai。')+`<h3>SSH 登录</h3>`+grid(wide(field('authorize','宿主机公钥路径（可选）',null,'~/.ssh/id_ed25519.pub'))+wide(check('forward_agent','转发 SSH Agent（仅限可信虚拟机）')));
+}
+function featurePage(){
+  const f=state.features;
+  let html=section('可选功能',Object.values(f).filter(Boolean).length)+`<p class="hint">勾选后在 provision 时启用，取消勾选不会卸载已安装的软件。</p>`;
+  for(const [name,group] of Object.entries(featureGroups)){
+    html+=`<h3>${name}</h3><div class="options">${Object.entries(group).map(([id,title])=>check('features.'+id,title)).join('')}</div>`;
+    if(name==='数据库与存储'){
+      let extra=engines()?wide(field('db','创建数据库（逗号分隔，可留空）',null,'homestead, app'))+check('backup','销毁前尝试备份数据库'):'';
+      if(f.minio) extra+=wide(grid(field('bucket','MinIO 桶名（可选）')+field('policy','匿名访问策略',[['none','关闭'],['download','下载'],['upload','上传'],['public','公开读写']])));
+      if(f.eventstore) extra+=field('projection','EventStore 投影',['None','System','All']);
+      if(extra) html+=`<div class="group">${grid(extra)}</div>`;
+      if(f.dragonflydb) html+=note('启用 DragonflyDB 会停用 Redis。',true);
+      if(f.eventstore) html+=note('EventStore 旧版脚本默认监听所有接口，仅限隔离环境。',true);
+    }
+    if(name==='开发工具与语言'){
+      if(f.ohmyzsh) html+=`<div class="group">${grid(field('theme','Zsh 主题')+field('plugins','Zsh 插件（空格分隔）'))}</div>`;
+      if(f.golang) html+=`<div class="group">${field('goVersion','Go 版本（完整版本或 latest）')}</div>`;
+    }
+    if(name==='搜索、队列与监控'){
+      if(f.trader) html+=field('trader','Trader 的 PHP 版本',php);
+      if(f.solr) html+=field('solr','Solr 版本（9.x.y）');
+      if(f.blackfire) html+=note('Blackfire 需要四项凭据，请下载后在本机补充参数，勿在网页填写密钥。',true);
+    }
+  }
+  return html+note('站点需要的 PHP-FPM 会自动启动。MySQL 和 MariaDB 只能二选一；TimescaleDB 依赖 PostgreSQL，Dockstead 依赖 Docker。');
+}
+function networkPage(){
+  const options=state.ports.map((p,i)=>{
+    const f=(k,...args)=>field(`ports.${i}.`+k,...args);
+    return `<div class="panel"><div class="panelTop row apart">转发规则 ${i+1}${del('ports','规则',i)}</div><div class="panelBody">${grid(f('send','宿主机端口',null,'8080')+f('to','虚拟机端口',null,'80')+f('protocol','传输协议',state.port_transport==='ssh'?['tcp']:['tcp','udp'])+(state.port_transport==='ssh'?f('via','转发方式',[['','SSH'],['launchd','macOS · launchd']]):''))}</div></div>`;
+  }).join('');
+  const nets=state.networks.map((n,i)=>{
+    const f=(k,...args)=>field(`networks.${i}.`+k,...args);
+    return `<div class="panel"><div class="panelTop row apart">网卡 ${i+1}${del('networks','网卡',i)}</div><div class="panelBody">${grid(f('type','网络类型',[['public_network','桥接网络'],['private_network','私有网络']])+(n.type==='public_network'?f('bridge','宿主接口',null,'例如 en0'):'')+f('ip','IPv4 地址',null,n.type==='public_network'?'留空使用 DHCP':'填写私网地址')+f('netmask','子网掩码',null,'255.255.255.0'))}</div></div>`;
+  }).join('');
+  return section('网络与端口')+grid(field('ip','虚拟机私网 IPv4')+field('port_transport','默认转发方式',[['nat','NAT · 平台转发'],['ssh','SSH · 回环隧道']])+wide(check('default_ports','启用默认转发：8000 → 80、44300 → 443')))+note('自定义规则会替代相同目标端口的默认规则。NAT 可能对局域网可见，仅限本机访问时建议选择 SSH。')+section('端口转发',state.ports.length,add('ports','规则'))+(options||empty('规则'))+(state.ports.some(p=>p.via)?note('launchd 仅限 macOS，需在 homestead/ 中执行 ruby "scripts/macos-ports.rb" install，并确保宿主能直连目标私网端口。',true):'')+section('额外网卡',state.networks.length,add('networks','网卡'))+(nets||empty('网卡'))+note('桥接可能向局域网暴露服务。请确认网卡名称、IP 可用性和防火墙策略。');
+}
+function mirrorPage(){
+  return section('镜像源策略')+field('mirror','全局软件源',mirrors)+note('自动模式为每种工具单独测速，国内源耗时不超过最快候选的 115% 时优先使用国内源。')+`<h3>单独指定软件源</h3><p class="hint">未指定的工具跟随全局策略，只有 APT 和 pip 可单选清华源。</p>`+grid(Object.entries(tools).map(([k,label])=>field('mirrors.'+k,label,[['','继承全局'],...mirrors,...(['apt','pip'].includes(k)?[['tuna','清华源']]:[])])).join('')+field('gitee','Oh My Zsh',[['','Gitee · 固定']]))+note('进入虚拟机后可执行 mirror test 测速，或用 mirror cn、mirror official 手动切换。');
+}
+// 表单状态和下载配置分开，避免把界面开关或不适用的字段写入 YAML。
+function buildConfig(s){
+  const issues=[];
+  const fail=(page,key,message)=>issues.push({page,key,message});
+  const machine={name:s.name.trim(),box:'local/homestead2027',version:s.version.trim(),provider:s.provider,ip:s.ip.trim(),memory:+s.memory,cpus:+s.cpus};
+  if(!/^[a-zA-Z0-9][\w.-]*$/.test(machine.name)) fail(1,'name','名称请以字母或数字开头，仅使用字母、数字、点、横线或下划线');
+  if(!/^15\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(machine.version)) fail(1,'version','请填写 15.x.y 形式的 Box 版本');
+  if(!privateIp(machine.ip)) fail(1,'ip','请填写有效的私网 IPv4 地址');
+  if(s.provider==='parallels'){if(s.update_parallels_tools) machine.update_parallels_tools=true}
+  else if(s.gui) machine.gui=true;
+  if(s.provider==='virtualbox'){
+    if(s.natdns) machine.natdnshostresolver=s.natdns;
+    if(s.paravirt) machine.paravirtprovider=s.paravirt;
+  }
+  if(s.authorize.trim()){
+    machine.authorize=s.authorize.trim();
+    if(!/^(?:~?\/|\.\.?\/)[^\r\n]+\.pub$/.test(machine.authorize)) fail(1,'authorize','请填写以 .pub 结尾的公钥路径，不要填写私钥或密钥内容');
+  }
+  if(s.forward_agent) machine.forward_agent=true;
+  const runtime={php:s.php,node:nodeValue(s),mirror:s.mirror};
+  const validNode=v=>/^(?:1[4-9]|[2-9]\d)(?:\.\d+\.\d+)?$/.test(v);
+  if(!validNode(runtime.node)) fail(1,'custom','请填写 14–99 的主版本或完整版本，例如 18.13.0');
+  const overrides=Object.fromEntries(Object.entries(s.mirrors).filter(([,v])=>v));
+  if(Object.keys(overrides).length) runtime.mirrors=overrides;
+  if(s.update_composer) runtime.update_composer=true;
+  if(s.load_balancer) runtime.load_balancer=true;
+  const limits={};
+  for(const [key,def] of Object.entries({memory_limit:'512',upload_max_filesize:'256',post_max_size:'280'})){
+    const value=s[key].trim();
+    if(!/^[1-9]\d{0,5}$/.test(value)) fail(1,key,'请填写 1–999999 之间的整数，单位 MiB');
+    if(value!==def) limits[key]=value+'M';
+  }
+  if(+s.post_max_size<=+s.upload_max_filesize) fail(1,'post_max_size','请求上限必须大于单文件上限');
+  if(Object.keys(limits).length) runtime.php_settings=limits;
+  const cleanPath=v=>v.startsWith('/')&&v.length>1&&!v.split('/').includes('..')&&!/[\s\x00-\x1f;{}$`"'\\#]/.test(v);
+  const mounts=new Set();
+  const folders=s.folders.map((o,i)=>{
+    const path='folders.'+i+'.';
+    const item={map:o.map.trim(),to:o.to.trim()};
+    if(!item.map||!/^([A-Za-z]:[\\/]|~?\/|\.\.?\/)/.test(item.map)||['/','~/', '.','../'].includes(item.map)) fail(0,path+'map','请填写具体的宿主目录，如 ~/code 或 ./example');
+    const dest=item.to.replace(/\/+$/,'');
+    if(!cleanPath(item.to)||!dest) fail(0,path+'to','来宾目录需要绝对路径，如 /home/vagrant/code');
+    if(mounts.has(dest)) fail(0,path+'to','虚拟机挂载目录不能重复');
+    mounts.add(dest);
+    if(o.type) item.type=o.type;
+    return item;
+  });
+  const domains=new Set(), protocols=new Map(),projects=new Map();
+  const sites=s.sites.map((o,i)=>{
+    const m=siteMode(o.type), path='sites.'+i+'.';
+    const error=(key,message)=>fail(0,path+key,message);
+    const item={map:o.map.trim(),to:(m.proxy?o.target:o.to).trim(),type:o.type};
+    const domain=item.map.toLowerCase();
+    if(!domain||domain.length>253||!domain.split('.').every(label=>/^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/.test(label))) error('map','填写域名即可，例如 app.test，不含协议、路径或端口');
+    else if(domains.has(domain)) error('map','项目域名不能重复');
+    domains.add(domain);
+    if(o.type==='crystal'){
+      if(s.sites.length>1) error('type','Crystal 会停用 Web 服务，不能与其他站点混用');
+      item.to='/home/vagrant/code';return item;
+    }
+    if(m.proxy){
+      if(isPort(item.to)){
+        if([+o.port,+o.ssl].includes(+item.to)) error('target','后端端口不能与站点 HTTP / HTTPS 端口相同');
+      }else if(m.go||!/^https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/[a-zA-Z0-9._~/-]*)?$/.test(item.to)) error('target',m.go?'请填写 1–65535 的后端端口':'请填写有效的 HTTP(S) 地址或端口');
+      else {try{new URL(item.to)}catch{error('target','后端地址无效')}}
+    }else{
+      if(!cleanPath(item.to)) error('to','请填写虚拟机内的绝对路径，不使用空格或 ..');
+      if(m.php&&o.php) item.php=o.php;
+      if(o.node){item.node=nodeValue(o);if(!validNode(item.node))error('custom','请填写主版本或完整版本，例如 18.13.0')}
+      const root=item.to.replace(/\/+$/,'').replace(/\/(public|web|webroot|dist)$/,'');
+      const pair=[item.php||s.php,item.node||runtime.node].join(':');
+      if(projects.has(root)&&projects.get(root)!==pair) projects.set(root,'conflict');else projects.set(root,pair);
+    }
+    function listen(key,scheme){
+      const v=o[key];
+      if(!isPort(v)) return error(key,'端口范围为 1–65535');
+      const signature=(m.apache?'Apache':'Nginx')+scheme;
+      if(protocols.has(v)&&protocols.get(v)!==signature) error(key,'该端口已用于其他协议或 Web 服务');
+      protocols.set(v,signature);
+    }
+    listen('port','HTTP');
+    if(o.port!=='80') item.port=+o.port;
+    if(!m.apache&&!s.load_balancer&&!o.listen80){
+      if(o.port==='80') error('port','关闭双监听前，请先指定非 80 端口');
+      item.listen80=false;
+    }else if(!m.apache&&!s.load_balancer){
+      if(protocols.has('80')&&protocols.get('80')!=='NginxHTTP') error('port','附加监听的 80 端口与其他服务冲突');
+      protocols.set('80','NginxHTTP');
+    }
+    if(!m.think||o.tls){
+      listen('ssl','HTTPS');
+      if(m.think||o.ssl!=='443') item.ssl=+o.ssl;
+      if(o.wildcard==='yes') item.wildcard='yes';
+      if(o.use_wildcard) item.use_wildcard=o.use_wildcard;
+    }else item.ssl=false;
+    if(m.entry||m.html){
+      const index=list(o.index),route=m.entry?o.routephp.trim():'';
+      const validFile=f=>/^(?:[\w-]+\/)*[\w-][\w.-]*\.(?:php|html?)$/.test(f);
+      if(index.some(f=>!validFile(f)||(m.html&&f.endsWith('.php')))) error('index',m.html?'仅支持相对路径的 HTML 首页':'仅支持相对路径的 .php / .html / .htm 文件');
+      if(route&&(!validFile(route)||!route.endsWith('.php'))) error('routephp','请填写相对路径的 .php 入口文件');
+      if(o.type==='frontcontroller'&&(index.length>1||!(index[0]||'index.php').endsWith('.php')||(route&&route!==(index[0]||'index.php')))) error('index','Front Controller 只能使用一个与动态入口相同的 PHP 文件');
+      if(index.length) item.index=index.join(' ');
+      if(route) item.routephp=route;
+    }
+    if(m.php&&o.schedule) item.schedule=true;
+    if(m.php&&o.xhgui) item.xhgui=true;
+    return item;
+  });
+  const network={};
+  if(s.networks.length) network.networks=s.networks.map((n,i)=>{
+    const item={type:n.type},path='networks.'+i+'.';
+    if(n.type==='public_network'&&n.bridge.trim()) item.bridge=n.bridge.trim();
+    if(n.ip.trim()||n.type==='private_network'){
+      item.ip=n.ip.trim();
+      if(!isIp(item.ip)||item.ip===machine.ip||s.networks.slice(0,i).some(net=>net.ip.trim()===item.ip)) fail(3,path+'ip','请填写有效且不重复的网卡 IPv4 地址');
+    }
+    if(n.netmask.trim()){
+      item.netmask=n.netmask.trim();
+      if(!isIp(item.netmask)||!/^1+0*$/.test(item.netmask.split('.').map(n=>Number(n).toString(2).padStart(8,'0')).join(''))) fail(3,path+'netmask','子网掩码无效');
+    }
+    return item;
+  });
+  if(s.port_transport!=='nat'||s.ports.length) network.port_transport=s.port_transport;
+  if(!s.default_ports) network.default_ports=false;
+  const used=new Set(),low=s.ports.find(p=>p.via==='launchd');
+  if(s.default_ports) for(const [host,guest] of [['8000','80'],['44300','443']]) if(!s.ports.some(p=>p.to===guest)) used.add('tcp:'+host);
+  if(s.ports.length) network.ports=s.ports.map((p,i)=>{
+    const path='ports.'+i+'.',id=p.protocol+':'+p.send;
+    for(const k of ['send','to']) if(!isPort(p[k])) fail(3,path+k,'端口范围为 1–65535');
+    if(used.has(id)) fail(3,path+'send','宿主端口与另一条规则或默认转发重复');
+    used.add(id);
+    if(p.via&&(+p.send>=1024||p.to!==low.to)) fail(3,path+'send','launchd 只支持 1–1023，且所有 launchd 规则的目标端口必须一致');
+    return {send:+p.send,to:+p.to,protocol:p.protocol,...(p.via?{via:p.via}:{})};
+  });
+  const f=s.features,selected={mysql:!!f.mysql};
+  for(const id of Object.keys(features)) if(f[id]) selected[id.replace(/^php(\d)(\d)$/,'php$1.$2')]=true;
+  const service={databases:engines()?list(s.db):[],features:selected};
+  if(service.databases.some(v=>!/^[\w-]+$/.test(v))||new Set(service.databases).size!==service.databases.length) fail(2,'db','库名不能重复，只能包含字母、数字、下划线和横线');
+  if(engines()&&s.backup) service.backup=true;
+  if(f.ohmyzsh){
+    selected.ohmyzsh={theme:s.theme.trim(),plugins:s.plugins.trim()};
+    if(!/^[\w.-]+$/.test(selected.ohmyzsh.theme)) fail(2,'theme','请使用有效的主题名');
+    if(!/^[\w. -]*$/.test(selected.ohmyzsh.plugins)) fail(2,'plugins','插件名请用空格分隔');
+  }
+  if(f.golang){
+    if(!/^(latest|1\.\d+\.\d+)$/.test(s.goVersion)) fail(2,'goVersion','请填写完整版本，如 1.27.5，或 latest');
+    selected.golang={version:s.goVersion};
+  }
+  if(f.solr){
+    if(!/^9\.\d+\.\d+$/.test(s.solr)) fail(2,'solr','请填写 Solr 9.x.y 版本号');
+    selected.solr={version:s.solr};
+  }
+  if(f.trader) selected.trader={php:s.trader};
+  if(f.eventstore) selected.eventstore={run_projections:s.projection};
+  if(f.minio&&s.bucket.trim()){
+    if(!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(s.bucket.trim())) fail(2,'bucket','桶名请用 3–63 个小写字母、数字、点或横线');
+    service.buckets=[{name:s.bucket.trim(),policy:s.policy}];
+  }
+  const warnings=[];
+  if([...projects.values()].includes('conflict')) warnings.push('同一项目使用了不同版本，进入该目录时 CLI 将回退到全局版本，站点 FPM 不变。');
+  if(sites.some(o=>!siteMode(o.type).proxy&&o.type!=='crystal'&&![...mounts].some(root=>o.to===root||o.to.startsWith(root+'/')))) warnings.push('部分站点不在共享目录内，请确保对应路径已存在于虚拟机中。');
+  return {issues,warnings,parts:[['虚拟机配置',machine],['运行环境',runtime],['共享目录',{folders}],['项目站点',{sites}],['网络与端口',network],['数据库与功能',service]]};
+}
+// 字符串统一使用 YAML 双引号，防止版本号、yes/no、特殊字符被错误解析。
+function serialize(parts){
+  const lines=['---'];
+  function append(value,indent){
+    const array=Array.isArray(value);
+    for(const [key,v] of Object.entries(value)){
+      const prefix=' '.repeat(indent)+(array?'-':key+':');
+      if(typeof v!=='object'||v===null||!Object.keys(v).length){
+        lines.push(prefix+' '+JSON.stringify(v).replace(/[\u0085\u2028\u2029]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
+      }else if(array){
+        const pos=lines.length;append(v,indent+2);lines[pos]=prefix+' '+lines[pos].slice(indent+2);
+      }else {lines.push(prefix);append(v,indent+2)}
+    }
+  }
+  for(const [title,values] of parts){
+    if(!Object.keys(values).length)continue;
+    if(lines.length>1)lines.push('');
+    lines.push('# '+title); append(values,0);
+  }
+  return lines.join('\n')+'\n';
+}
+function highlight(line){
+  if(line.startsWith('#'))return `<span class="comment">${esc(line)}</span>`;
+  if(line==='---')return '<span class="dash">---</span>';
+  const [,pad,bullet,key,value]=line.match(/^( *)(- )?([\w.-]+: *)?(.*)$/);
+  const cls=value.startsWith('"')?'string':/^(true|false)$/.test(value)?'bool':'number';
+  return pad+(bullet||'')+`<span class="key">${esc(key||'')}</span><span class="${cls}">${esc(value)}</span>`;
+}
+function update(){
+  const before=yaml;
+  const result=buildConfig(state);
+  errors=result.issues; yaml=serialize(result.parts);
+  const lines=yaml.trimEnd().split('\n');
+  if(before!==yaml){
+    const code=$('.codebox'),old=before.split('\n');
+    const change=before?lines.findIndex((line,i)=>line!==old[i]):-1;
+    code.innerHTML=lines.map((l,i)=>`<span class="line${i===change?' changed':''}" data-n="${i+1}">${highlight(l)}</span>`).join('\n');
+    const active=code.children[change];
+    if(active){
+      const top=active.getBoundingClientRect().top-code.getBoundingClientRect().top;
+      if(top<8 || top+active.offsetHeight>code.clientHeight-8) code.scrollTop+=top-code.clientHeight/2;
+    }
+  }
+  $('#lines').textContent=lines.length+' 行  ·  UTF-8';
+  $('.status').textContent=errors.length?`${errors.length} 处需修改 · 查看`:'配置检查通过';
+  $('.status').classList.toggle('bad',!!errors.length);
+  $$('[data-do="download"],[data-do="copy"]').forEach(el=>el.disabled=!!errors.length);
+  $$('.tabs button').forEach((el,i)=>el.classList.toggle('issue',errors.some(e=>e.page===i)));
+  $$('.invalid').forEach(el=>el.classList.remove('invalid'));
+  $$('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
+  $$('.error').forEach(el=>el.remove());
+  for(const e of errors){
+    const input=$(`[data-key="${e.key}"]`);
+    if(!input||!input.closest('.field'))continue;
+    input.setAttribute('aria-invalid','true');input.closest('.field').classList.add('invalid');
+    input.closest('.field').insertAdjacentHTML('beforeend',`<span class="error">${esc(e.message)}</span>`);
+  }
+  $('.notice').innerHTML=errors.length&&!$(`[data-key="${errors[0].key}"]`)?`<div class="callout danger">${icon('info')}<button data-do="problem">${tabs[errors[0].page][1]}：${esc(errors[0].message)}　→</button></div>`:'';
+  $('#warnings').innerHTML=tab===0?result.warnings.map(text=>note(text,true)).join(''):'';
+}
+function render(focus){
+  $('.tabs').innerHTML=tabs.map(([symbol,name],i)=>`<button data-do="tab" data-i="${i}" aria-pressed="${i===tab}">${icon(symbol)}${name}</button>`).join('');
+  $('#editor').innerHTML='<div class="notice" role="alert"></div>'+[sitePage,basePage,featurePage,networkPage,mirrorPage][tab]()+'<div id="warnings"></div>';
+  update();
+  if(focus){const el=$(`[data-key="${focus}"]`);if(el)el.focus({preventScroll:true})}
+}
+function toast(message){clearTimeout(timer);$('#toast').textContent=message;timer=setTimeout(()=>$('#toast').textContent='',2800)}
+$('#editor').addEventListener('input',e=>{
+  const el=e.target,path=el.dataset.key;if(!path)return;
+  const pieces=path.split('.'),k=pieces.pop(),obj=pieces.reduce((o,id)=>o[id],state);
+  obj[k]=el.type==='checkbox'?el.checked:el.value;
+  if(el.tagName==='INPUT'&&el.type!=='checkbox'){
+    if(k==='map'&&pieces[0]==='sites')$('#site-'+pieces[1]).textContent=el.value||'新站点';
+    update();return;
+  }
+  if(path==='port_transport')for(const p of state.ports){p.protocol='tcp';p.via=''}
+  if(pieces[0]==='features'){
+    if(obj[k]&&['mysql','mariadb'].includes(k)) obj[k==='mysql'?'mariadb':'mysql']=false;
+    for(const [id,dep] of [['dockstead','docker'],['timescaledb','postgresql']]){
+      if(k===id&&obj[id]&&!obj[dep]){obj[dep]=true;toast('同时启用 '+features[dep])}
+      if(k===dep&&!obj[dep]&&obj[id]){obj[id]=false;toast('同时关闭 '+features[id])}
+    }
+  }
+  render(path);
+});
+function expand(){
+  const pane=$('.preview'),big=pane.classList.toggle('big');
+  if(big)previousFocus=document.activeElement;
+  const title=big?'关闭预览':'放大预览';
+  $('#expand').innerHTML=icon(big?'close':'expand');$('#expand').title=title;$('#expand').setAttribute('aria-label',title);
+  $('header').inert=$('.intro').inert=$('.card').inert=big;
+  if(big){$('#expand').focus()}else previousFocus?.focus({preventScroll:true});
+}
+async function copy(){
+  try{await navigator.clipboard.writeText(yaml)}catch{
+    const area=document.createElement('textarea');area.value=yaml;area.readOnly=true;area.style.cssText='position:fixed;top:0;opacity:0';document.body.append(area);area.select();
+    let ok=false;try{ok=document.execCommand('copy')}finally{area.remove()}
+    if(!ok){const range=document.createRange();range.selectNodeContents($('.codebox'));getSelection().removeAllRanges();getSelection().addRange(range);toast('浏览器限制自动复制，请手动复制选中内容');return}
+  }
+  toast('已复制 Homestead.yaml');
+}
+function download(){
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([yaml],{type:'application/yaml;charset=utf-8'}));
+  link.href=url;link.download='Homestead.yaml';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);toast('请将 Homestead.yaml 保存到 homestead/ 目录');
+}
+const dialog=$('#modal');
+function openDialog(title,content,actions){
+  dialog.innerHTML=`<h2 id="dialog-title">${title}</h2>${content}<div class="row">${actions}</div>`;
+  dialog.showModal();
+}
+function locate(key){
+  const el=$(`[data-key="${key}"]`);
+  if(!el)return;
+  el.scrollIntoView({block:'center'});el.focus({preventScroll:true});
+}
+function jump(){
+  if(!errors.length){toast('已检查配置字段与常见冲突，实际运行前请执行 vagrant validate');return}
+  if($('.preview').classList.contains('big'))expand();
+  const {page,key}=errors[0];tab=page;
+  if(key.startsWith('sites.')){const s=state.sites[key.split('.')[1]];s.collapsed=false;s.advanced=true}
+  render();locate(key);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.preview').classList.contains('big'))expand()});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('button[data-do]'); if(!el)return;
+  const action=el.dataset.do,i=Number(el.dataset.i),[op,group]=action.split('-');
+  if(op==='add'||action==='duplicate'){
+    const id=group||'sites',items=state[id];
+    if(id==='sites'){
+      const next=action==='duplicate'?{...state.sites[i],map:'',collapsed:false}:site();
+      items.forEach(item=>item.collapsed=true);items.push(next);
+    }else if(id==='folders') items.push({map:'',to:'',type:''});
+    else if(id==='ports') items.push({send:'',to:'',protocol:'tcp',via:''});
+    else items.push({type:'public_network',bridge:'',ip:'',netmask:'255.255.255.0'});
+    render();locate(`${id}.${items.length-1}.${Object.keys(items.at(-1))[0]}`);return;
+  }
+  if(op==='del'){
+    state[group].splice(i,1);
+    if(group==='sites'&&state.sites.length&&state.sites.every(s=>s.collapsed))state.sites.at(-1).collapsed=false;
+    render();return;
+  }
+  switch(action){
+    case 'tab':{
+      tab=i; render();
+      if(e.detail===0)$(`.tabs button[data-i="${i}"]`).focus({preventScroll:true});
+      const code=$('.codebox');
+      const marker=['# 项目站点','# 虚拟机配置','# 数据库与功能','# 网络与端口','mirror:'][i];
+      const target=[...code.children].find(line=>line.textContent.startsWith(marker));
+      if(target)code.scrollTop+=target.getBoundingClientRect().top-code.getBoundingClientRect().top-18;
+      break;
+    }
+    case 'fold':state.sites[i].collapsed=!state.sites[i].collapsed;render();break;
+    case 'advanced':state.sites[i].advanced=!state.sites[i].advanced;render();break;
+    case 'copy':if(!errors.length)copy();break;
+    case 'download':if(!errors.length)download();break;
+    case 'expand':expand();break;
+    case 'problem':jump();break;
+    case 'help':openDialog('使用指南',`<ol><li>在「站点配置」填写域名与虚拟机内的网站根目录，检查对应的共享目录。增加站点不会自动创建项目文件。</li><li>选择基础环境、可选功能、网络端口和镜像源。先解决红色提示，再下载配置文件。</li><li>备份原配置，将文件保存到 <code>homestead/Homestead.yaml</code>。已有安装可在该目录执行 <code>vagrant validate</code>。</li><li>首次使用需先制作或导入匹配的 Box，再执行 <code>vagrant up</code>。已有机器更改站点后执行 <code>vagrant provision</code>，改动挂载或网络后执行 <code>vagrant reload --provision</code>。</li></ol><p>自定义域名需配置宿主机 hosts 或 DNS。${!errors.length&&state.sites.length?'本机 hosts 示例：<br><code>'+esc(state.ip.trim()+' '+state.sites.map(o=>o.map.trim()).join(' '))+'</code>':''}</p><p>表单只保存在当前页面，刷新前请下载保存。下载文件不会自动修改虚拟机。</p>`, '<button class="btn primary" data-do="cancel">知道了</button>');break;
+    case 'reset':openDialog('重置全部配置？','<p>这会清空本页的编辑并恢复示例配置。已经下载的文件不会改变。</p>','<button class="btn" data-do="cancel">取消</button><button class="btn primary" data-do="confirm">确认重置</button>');break;
+    case 'confirm':state=initial();yaml='';tab=0;dialog.close();render();$('.codebox').scrollTop=0;toast('已恢复示例配置');break;
+    case 'cancel':dialog.close();break;
+  }
+});
+render();
+</script>
+</body>
+</html>
