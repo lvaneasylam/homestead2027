@@ -2,7 +2,9 @@
 
 **沿用 Laravel Homestead 的使用方式，用 AI 辅助更新开发环境。** 还是那份 `Homestead.yaml`，还是 `vagrant up`，现在可以在同一台 Ubuntu 24.04 LTS 虚拟机里同时运行 PHP 5.6 的老项目和 PHP 8.6 的新项目。
 
-[快速开始](#快速开始) · [多站点配置](#多站点配置) · [从旧版迁移](docs/UPGRADE.md) · [选装功能](docs/COMPATIBILITY.md) · [构建指南](docs/BUILD.md) · [验收记录](docs/VERIFICATION.md)
+**下载 v15.0.1**： [源码 ZIP](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/homestead2027-v15.0.1.zip) · [SHA256 校验文件](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/SHA256SUMS) · [版本说明](https://github.com/lvaneasylam/homestead2027/releases/tag/v15.0.1) · [最新发行版](https://github.com/lvaneasylam/homestead2027/releases/latest)
+
+[快速开始](#快速开始) · [配置枚举](#配置枚举) · [多站点配置](#多站点配置) · [从旧版迁移](docs/UPGRADE.md) · [选装功能](docs/COMPATIBILITY.md) · [构建指南](docs/BUILD.md) · [验收记录](docs/VERIFICATION.md)
 
 ## 为什么继续做 Homestead？
 
@@ -25,39 +27,244 @@
 
 ## 快速开始
 
-**本项目分发源码和构建脚本，由用户在自己的电脑上制作 Box，再用 Box 创建开发虚拟机。** 不需要开通云主机、对象存储、GitHub Actions 或镜像仓库。仍需本地硬件、网络以及所选虚拟化软件的合法授权。
+**下载的是源码和构建脚本，不是预装好的 `.box` 镜像。** 第一次使用需要在本机制作一次 Box（虚拟机模板），然后用它启动开发机。已有同版本、同架构的 Box 不必重新制作。无需开通云服务或配置 GitHub Actions。
 
-以下以 **Apple Silicon Mac + Parallels Desktop** 为例。第一次使用请先看[从源码创建本地 Box](docs/BUILD.md#从源码创建本地-box)，里面有工具检查、构建命令、成功标志和失败恢复。使用已有 Box 时只需要 Vagrant 2.4+、`vagrant-parallels` 和可用的 `prlctl`，不需要 Packer。
+以下以已实测的 **Apple Silicon Mac + Parallels Desktop** 为例。其他平台先看[构建环境要求](docs/BUILD.md#先决条件)。从旧版迁移请使用独立目录，参见[迁移指南](docs/UPGRADE.md)。
 
-从 [GitHub Releases](https://github.com/lvaneasylam/homestead2027/releases/latest) 下载 `homestead2027-v15.x.y.zip` 和 `SHA256SUMS`，在下载目录执行 `shasum -a 256 -c SHA256SUMS`，看到 `OK` 后解压。校验文件对应同一版本的命名附件，不适用于 GitHub 自动生成的 `Source code (zip)`。
+### 1. 下载、校验并解压
 
-### 1. 准备本地 Box
+**浏览器下载**：将 [homestead2027-v15.0.1.zip](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/homestead2027-v15.0.1.zip) 和 [SHA256SUMS](https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1/SHA256SUMS) 保存到同一个空目录，保留原文件名，在终端进入该目录。不要用 GitHub 自动生成的 `Source code (zip)`，它与校验文件不匹配。
 
-**源码不包含 `.box` 镜像。** `local/homestead2027` 是本地注册名，不是可自动下载的公共镜像地址。在项目根目录执行 `vagrant box list`，根据结果选择一种方式：
-
-- **已注册** `local/homestead2027` 15.0.1（Parallels、ARM64）：直接进入第 2 步。
-- **要重新制作模板**：参见[选择构建模式](docs/BUILD.md#选择构建模式)，区分全量安装、复用下载缓存和从已验收的本地 Box 更新脚本。日常配置变更不需要重新打包。
-- **只有源码**：在独立源码目录准备好[构建依赖](docs/BUILD.md#先决条件)后，执行 `bash "settler/release.sh" parallels`。它只在本机制作、导入和测试 Box，**不会上传或发布**。看到 `PASS: parallels` 后进入第 2 步，不要再重复导入。
-- **已有可信的 `.box` 文件**：先核对提供方的 SHA256，再将文件放到 `builds/` 下，按下面的命令生成本机元数据并导入。不要复用其他电脑上的 `.box.json`，其中包含绝对路径。
+**或用终端下载**：以下命令会新建下载目录。如果目录已存在，请换一个空目录，避免覆盖已有文件。
 
 ```bash
-ruby "settler/metadata.rb" "builds/homestead-15.0.1-arm64-parallels.box" parallels arm64
-vagrant box add "$PWD/builds/homestead-15.0.1-arm64-parallels.box.json" --provider parallels --box-version 15.0.1
+mkdir "$HOME/Downloads/homestead2027-install" && cd "$HOME/Downloads/homestead2027-install" &&
+base="https://github.com/lvaneasylam/homestead2027/releases/download/v15.0.1" &&
+curl -fL -O "$base/homestead2027-v15.0.1.zip" &&
+curl -fL -O "$base/SHA256SUMS"
 ```
 
-### 2. 启动示例站点
+两种方式都在下载目录执行以下命令。校验输出 `homestead2027-v15.0.1.zip: OK` 后才会解压并进入项目根目录。若校验失败，请重新下载同一版本的两个附件。
 
-从项目根目录进入管理端。`init.sh` 仅适用于没有个人配置的新目录；已有 `Homestead.yaml` 时跳过初始化。首次启动需联网，样本默认安装 MySQL 并创建本地示例库。先确认 `192.168.56.57` 未被占用。
+```bash
+shasum -a 256 -c "SHA256SUMS" &&
+unzip -n "homestead2027-v15.0.1.zip" &&
+cd "homestead2027-v15.0.1"
+```
+
+### 2. 安装宿主机工具
+
+1. 安装并启动 [Parallels Desktop](https://www.parallels.com/products/desktop/download/)，使用支持 `prlctl` 命令行的授权版本。无需手动创建 Ubuntu 虚拟机。
+2. 安装 [Vagrant 2.4+](https://developer.hashicorp.com/vagrant/install)。需要制作 Box 时还要安装 [Packer 1.11+](https://developer.hashicorp.com/packer/install)，并准备 Python 3.9+、Ruby 和 `minitest`。下载时选择 **macOS / ARM64**。安装后如需重开终端，请回到上一步的项目根目录。
+3. 执行以下命令检查工具、插件和已有 Box：
+
+```bash
+uname -m                 # Apple Silicon 原生终端应显示 arm64
+prlctl --version
+vagrant --version
+vagrant plugin list
+vagrant box list
+```
+
+只有插件列表中缺少 `vagrant-parallels` 时，才需执行一次：
+
+```bash
+vagrant plugin install vagrant-parallels
+```
+
+### 3. 准备本地 Box
+
+根据 `vagrant box list` 的结果选择一条路径：
+
+- **已注册 `local/homestead2027` 15.0.1（Parallels、ARM64）**：跳到第 4 步。这个名称是本地注册名，不是公共下载地址。
+- **已有可信的 `.box` 文件，尚未注册**：按[导入已有镜像](docs/BUILD.md#导入已有镜像)核对摘要并导入，然后跳到第 4 步。不要复用其他电脑上包含绝对路径的 `.box.json`。
+- **只有刚下载的源码**：在项目根目录（能看到 `settler/`、`homestead/` 和 `tests/`）执行下面的检查和构建命令。
+
+首次构建需要联网，验收机使用 `192.168.56.58`，请先确认地址空闲。构建机配置为 4 核、6144 MiB 内存、64 GiB 动态磁盘，还要为 ISO、Box 和验收机预留空间。不要用 `sudo` 运行构建脚本。
+
+```bash
+packer version
+python3 --version
+ruby -rminitest -e 'puts Minitest::VERSION'
+df -h .
+```
+
+检查通过后执行：
+
+```bash
+bash "settler/release.sh" parallels
+```
+
+看到 `PASS: parallels` 表示制作、导入和验收完成。脚本会保留已关机的验收机，不会上传镜像。无需再次导入 Box。构建中断时先看[失败恢复](docs/BUILD.md#日常使用与失败恢复)；需要重做模板时再看[构建模式](docs/BUILD.md#选择构建模式)。
+
+### 4. 初始化配置并启动开发机
+
+从项目根目录进入 `homestead/`。以下命令仅在没有 YAML 和 JSON 个人配置时初始化：
 
 ```bash
 cd "homestead"
-bash "init.sh"
+if [ ! -f "Homestead.yaml" ] && [ ! -f "Homestead.json" ]; then bash "init.sh"; fi
 vagrant validate
+vagrant status
+```
+
+首次使用时，确认状态为 `not created`，且 [Homestead.yaml 样本](homestead/Homestead.yaml.example)中的默认地址 `192.168.56.57` 未被占用。如有冲突，修改本目录的 `Homestead.yaml` 中的 `ip` 后重新运行 `vagrant validate`。如果目录已关联其他虚拟机，先核对目录，不要直接启动。
+
+保留示例站点和挂载目录，执行以下命令。首次启动需联网，默认安装 MySQL 并创建 `homestead` 示例库。
+
+```bash
 vagrant up --provider parallels
 vagrant ssh -c 'curl -fsS https://homestead2027.test/'
 ```
 
-预期输出类似 `Homestead 2027 / PHP 8.6.1 / fpm-fcgi`。这条命令在虚拟机内访问示例站点，无需修改宿主机的 hosts 或信任证书。默认 IP 为 `192.168.56.57`，可用 `vagrant port` 查看 provider 的端口映射。要在域名失效时用 `127.0.0.1:80` 或 `127.0.0.1:85` 打开同一站点，见 [macOS 双端口配置](docs/UPGRADE.md#macos-双端口配置)。
+看到类似 `Homestead 2027 / PHP 8.6.1 / fpm-fcgi` 的输出即表示示例站点运行正常。请求从虚拟机内发出，无需修改宿主机的 hosts 或信任证书。
+
+### 5. 日常使用
+
+以后在同一个 `homestead/` 目录按需执行，不必重复初始化或构建 Box：
+
+```bash
+vagrant up       # 启动开发机
+vagrant ssh      # 登录开发机，输入 exit 返回宿主机
+vagrant halt     # 在宿主机上关闭开发机
+```
+
+使用 `vagrant port` 查看 provider 的端口映射。要在域名失效时用 `127.0.0.1:80` 或 `127.0.0.1:85` 打开同一站点，见 [macOS 双端口配置](docs/UPGRADE.md#macos-双端口配置)。
+
+### 6. 可选：共享整个代码目录和私网 SSH 直连
+
+**整目录共享**：示例只挂载 `./example`。如果希望 Mac 的 `~/code` 和来宾的 `~/code` 显示相同项目，将下面这一项放到 `folders` 下，替换原来对 `~/code` 各个子目录的单独映射。已有的 `./example → /home/vagrant/code` 也不能与它同时使用。不要重复定义 `folders`。
+
+```yaml
+folders:
+  - map: ~/code
+    to: /home/vagrant/code
+```
+
+先确认宿主 `~/code` 已存在，且来宾挂载点下没有会被遮住的独立文件。**默认共享可读写，来宾能访问其他项目和隐藏文件，删除共享文件也会影响宿主。** 只想共享部分项目时保留逐个映射。共享目录不等于创建网站，`sites[].to` 仍要指向真实入口目录，例如 `/home/vagrant/code/my-app/public`。
+
+仅变更挂载、站点路径未变时，在 `homestead/` 中运行：
+
+```bash
+vagrant validate && vagrant reload --no-provision
+vagrant ssh -c 'findmnt -T "$HOME/code"; ls -1 "$HOME/code"'
+```
+
+**私网 SSH**：`vagrant ssh` 和直接连接私网 IP 可能走不同网卡。使用默认地址时，在 Mac 上运行 `ssh vagrant@192.168.56.57`。第一次连接前，可通过 `vagrant ssh -c 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub'` 核对来宾的 ED25519 主机指纹。
+
+- **连接超时**：用 `vagrant ssh` 登录后，检查 `ip -br -4 addr`、`sudo ufw status verbose` 和 SSH 服务。若确认 UFW 拦截，只放行宿主私网地址。例如来宾私网接口为 `eth1`、宿主为 `192.168.56.1`、来宾为 `192.168.56.57` 时，在来宾执行 `sudo ufw allow in on eth1 from 192.168.56.1 to 192.168.56.57 port 22 proto tcp`。请按实际网络替换，不要向整个局域网开放。
+- **提示 `Permission denied (publickey)`**：核对 `Homestead.yaml` 的 `authorize` 是否指向宿主机的公钥文件（如 `~/.ssh/id_ed25519.pub`），修改后在宿主执行 `vagrant provision`。无需复制私钥到来宾或开启密码登录。
+
+## 配置枚举
+
+编辑 `homestead/Homestead.yaml`。下表按 **v15.0.1** 列出可选值；“默认”指**省略字段时**的行为，不一定等于[带完整注释的样本](homestead/Homestead.yaml.example)。`sites[].type` 表示 `sites` 列表中每个站点的 `type`，不要把 `[]` 写进 YAML。布尔值写 `true` / `false`，版本号和 `"yes"` / `"no"` 用引号。
+
+[虚拟机与网络](#虚拟机与网络) · [软件源](#软件源选项) · [运行版本](#运行版本) · [站点类型](#站点类型) · [站点开关](#站点开关) · [功能与服务](#功能与服务)
+
+### 虚拟机与网络
+
+| 配置项 | 可选值或格式 | 默认值与限制 |
+| --- | --- | --- |
+| `provider` | `parallels`、`virtualbox`、`vmware_desktop` | 省略为 `virtualbox`，样本为 `parallels`。VMware 的构建命令参数是 `vmware`，YAML 则写 `vmware_desktop`。 |
+| `update_parallels_tools` / `gui` | `true`、`false` | 均默认 `false`。前者控制 Parallels 来宾工具更新，后者控制 VirtualBox / VMware 窗口。 |
+| `natdnshostresolver` | `"on"`、`"off"` | VirtualBox 默认 `"on"`，使用宿主 DNS 解析器。 |
+| `paravirtprovider` | `none`、`default`、`legacy`、`minimal`、`hyperv`、`kvm` | VirtualBox 专用；省略不设置。 |
+| `ip` | 固定私网 IPv4 或 `autonetwork` | 默认 `192.168.56.57`；自动分配需要相应插件。 |
+| `networks[].type` | `public_network`（桥接）、`private_network`（私网） | 省略 `networks` 不加网卡。`bridge` 写实际宿主接口名，不是固定枚举。 |
+| `folders[].type` | 常用 `nfs`、`smb`、`rsync`、`virtiofs` | 省略通常使用虚拟化平台默认方式；支持范围取决于平台和插件。 |
+| `forward_agent` / `verify_host_key` | `true`、`false` | SSH Agent 转发默认关闭；主机密钥校验省略时遵循 Vagrant 设置。 |
+| `port_transport` | `nat`（平台转发）、`ssh`（SSH 隧道） | 默认 `nat`；`ssh` 仅 TCP，监听宿主 `127.0.0.1`，目标为来宾回环地址。 |
+| `default_ports` | `true`、`false` | 默认 `true`，启用 `8000 → 80`、`44300 → 443`；`false` 不关闭 SSH 登录。 |
+| `ports[].protocol` | `tcp`、`udp` | 默认 `tcp`；仅 `nat` 支持 `udp`。`send` / `host` 是宿主端口，`to` / `guest` 是来宾端口。 |
+| `ports[].via` | 省略或 `launchd` | 省略跟随 `port_transport`。`launchd` 仅限 macOS + `ssh`，宿主 TCP 端口 1–1023，直连同一固定私网 IP 和来宾端口。需先[安装双端口转发](docs/UPGRADE.md#macos-双端口配置)。 |
+
+旧管理端另有 `vmware_fusion`、`vmware_workstation`、`hyperv`、`libvirt` 兼容分支，不代表本项目提供对应 Box。`hyperv_enable_virtualization_extensions: true` 请求开启嵌套虚拟化，`false` 或省略不设置。
+
+### 软件源选项
+
+`auto` 自动测速，`cn` 固定国内源，`official` 固定官方源，`tuna` 固定清华源。**单项 `mirrors` 优先于全局 `mirror`，都没写时用 `auto`；Oh My Zsh 例外。**
+
+| 配置项 | 全部可选值 | 国内源 / 官方源 |
+| --- | --- | --- |
+| `mirror` | `auto`、`cn`、`official` | 全局策略，不接受 `tuna`、`gitee` 或 URL。 |
+| `mirrors.apt` | `auto`、`cn`、`official`、`tuna` | 阿里云 / Ubuntu；可另选清华。 |
+| `mirrors.composer` | `auto`、`cn`、`official` | 腾讯云 / Packagist。 |
+| `mirrors.pip` | `auto`、`cn`、`official`、`tuna` | 阿里云 / PyPI；可另选清华。 |
+| `mirrors.npm` | `auto`、`cn`、`official` | npmmirror / npm；同时配置 pnpm 和 Yarn。 |
+| `mirrors.node` | `auto`、`cn`、`official` | npmmirror / nodejs.org；只影响 NVM 下载。 |
+| `mirrors.go` | `auto`、`cn`、`official` | goproxy.cn / proxy.golang.org；只影响 Go 模块代理。 |
+| `mirrors.ohmyzsh` | `gitee` | 固定 Gitee，不测速；安装开关是 `features.ohmyzsh`。 |
+
+`test` 是来宾命令 `mirror test` 的参数，不是 YAML 枚举。示例见[切换软件源](#切换软件源)。
+
+### 运行版本
+
+| 配置项 | 可选值或格式 | 默认值与继承规则 |
+| --- | --- | --- |
+| `php` / `sites[].php` | `"5.6"`、`"7.0"`、`"7.1"`、`"7.2"`、`"7.3"`、`"7.4"`、`"8.0"`、`"8.1"`、`"8.2"`、`"8.3"`、`"8.4"`、`"8.5"`、`"8.6"` | 全局默认 `"8.6"`；站点省略时继承全局。Composer 随 CLI PHP 自动切换，不用另填版本。 |
+| `node` / `sites[].node` | 主版本或完整版本，如 `"24"`、`"18.13.0"` | 全局默认 `"24"`；站点省略时继承全局。主版本格式允许 14–99，实际还需有对应架构的发行包。 |
+| `php_settings` | `memory_limit`、`upload_max_filesize`、`post_max_size` | 默认依次为 `512M`、`256M`、`280M`。用 1–6 位正整数加大写 `M`，请求上限必须大于单文件上限。 |
+| `update_composer` | `true`、`false` | 默认 `false`；`true` 在 provision 末尾更新新版 Composer，不是选择项目版本。 |
+
+例如全局 `php: "8.6"`、`node: "24"`，某站只写 `php: "7.4"`，该项目就使用 PHP 7.4 和 Node 24。系统与 PHP 时区固定为 `Asia/Shanghai`，没有 `timezone` 配置项。
+
+### 站点类型
+
+`sites[].type` 省略时为 `laravel`。括号内也是可直接填写的别名。站点的 `type` 决定 `to` 的含义以及是否支持自定义入口。
+
+| `sites[].type` 可选值 | `to` 和入口规则 |
+| --- | --- |
+| `laravel`（`php`）、`yii`、`symfony4` | 来宾网站根目录。支持 `index` 和 `routephp`，默认 `index.php`。 |
+| `thinkphp`（`thinkphp5`、`thinkphp6`、`thinkphp8`）、`fastadmin` | 来宾网站根目录。支持两个入口字段，默认顺序 `index.html index.htm index.php`。 |
+| `frontcontroller` | 来宾网站根目录。只能有一个 PHP 入口，`index` 与 `routephp` 必须相同。 |
+| `apache`、`cakephp3`、`elgg`、`magento`、`modx`、`phalcon`、`pimcore`、`silverstripe`、`statamic`、`symfony2`（`symfony`）、`umi`、`wordpress`、`zf`（`apigility`、`expressive`） | 各模板使用自己的入口规则，不接受 `index` 或 `routephp`。 |
+| `spa`（`vue`、`react`） | 静态构建目录。仅支持 HTML 首页，未命中时回退到第一个入口，默认 `index.html`。 |
+| `static` | 静态目录。默认 `index.html index.htm`，未命中返回 404，不接受 `routephp`。 |
+| `proxy`、`apache-proxy` | 后端 URL 或端口，不自动启动后端。 |
+| `go`（`golang`） | 仅填本机后端端口 1–65535，不能与该站 HTTP / HTTPS 端口相同。安装 Go 另用 `features.golang`。 |
+| `crystal` | 旧版特殊模板，只停止 Nginx / Apache，不生成普通站点。 |
+
+**`routephp` 不是路由文件名。** 它指定接收动态请求的 PHP 入口，与项目有多少个路由定义文件无关。支持自定义入口的 PHP 模板可以省略它：优先取 `index` 中第一个 `.php` 文件，没有则用 `index.php`。`index` 可写成列表或空格分隔的字符串，使用相对路径，扩展名限 `.php`、`.html`、`.htm`。
+
+### 站点开关
+
+| 配置项 | 可选值 | 默认值与限制 |
+| --- | --- | --- |
+| `sites[].port` | 1–65535 | 默认 HTTP 端口 `80`。这是来宾监听端口，不等于宿主端口转发。 |
+| `sites[].listen80` | `true`、`false` | 默认 `true`。Nginx 指定非 80 端口时保留 80；`false` 要求显式指定非 80 端口。Apache 和负载均衡模式不附加 80。 |
+| `sites[].ssl` | 1–65535；仅 `thinkphp` 及其别名允许 `false` | ThinkPHP 默认关闭，其他模板默认 `443`，包括 `fastadmin`。开启时填端口号，不写 `true`。 |
+| `sites[].wildcard` | `"yes"`、`"no"` | 默认 `"no"`。`"yes"` 生成通配证书。 |
+| `sites[].use_wildcard` | `"yes"`、`"no"` | 省略跟随 `wildcard`；显式指定使用通配证书或普通证书。 |
+| `sites[].schedule` | `true`、`false` | `true` 每分钟运行 `artisan schedule:run`；`false` 或省略移除该站计划。 |
+| `sites[].xhgui` | `true`、`false` | 默认 `false`；开启会配置 XHGui 和 MongoDB。 |
+| `load_balancer` | `true`、`false` | 全局默认 `false`；开启后默认后端 HTTP / HTTPS 端口改为 `8111` / `8112`。 |
+
+### 功能与服务
+
+`features` 支持映射或单项列表。`true` 启用，`false` 跳过安装（不卸载），支持参数的功能也可填映射。除默认 MySQL、自动依赖和站点需要的 FPM 外，功能按需开启。以下列出内置功能名，平台限制见[兼容性说明](docs/COMPATIBILITY.md)。
+
+| 分类 | `features` 可用键 |
+| --- | --- |
+| 关系数据库 | `mysql`、`mariadb`、`postgresql`、`timescaledb` |
+| 其他数据库与存储 | `mongodb`、`couchdb`、`neo4j`、`cassandra`、`influxdb`、`dragonflydb`、`eventstore`、`minio` |
+| 语言和运行环境 | `golang`（别名 `go`）、`python`、`rustc`、`r-base`、`rvm`、`crystal` |
+| 额外 PHP-FPM | `php5.6`、`php7.0`、`php7.1`、`php7.2`、`php7.3`、`php7.4`、`php8.0`、`php8.1`、`php8.2`、`php8.3`、`php8.4`、`php8.5`、`php8.6` |
+| 搜索、日志与监控 | `elasticsearch`、`logstash`、`solr`、`meilisearch`、`grafana`、`chronograf` |
+| 队列、容器与 Web | `gearman`、`rabbitmq`、`docker`、`dockstead`、`openresty`、`pm2` |
+| 工具与扩展 | `ohmyzsh`、`webdriver`、`wpcli`、`ngrok`、`flyway`、`heroku`、`blackfire`、`xhprof`、`trader` |
+
+- `mysql` 和 `mariadb` 互斥。未启用 MariaDB 且未指定 MySQL 时默认启用 MySQL。`timescaledb` 依赖 `postgresql`，`dockstead` 依赖 `docker`，缺省时自动补齐，显式关闭依赖会报错。`dragonflydb` 会停用 Redis。
+- `features.phpX.Y: true` 可额外启动对应 FPM；`false` 不能禁用站点正在使用的版本。`features.trader.php` 也使用上表 PHP 版本。
+
+| 其他配置项 | 可选值或格式 | 默认值与说明 |
+| --- | --- | --- |
+| `features.golang.version` | `latest` 或 `"1.x.y"` 形式的完整版本号 | 默认 `"1.27.5"`；`latest` 首次解析后锁定。 |
+| `features.solr.version` | `"9.x.y"` 形式的完整版本号 | 默认 `"9.9.0"`。 |
+| `features.ohmyzsh.theme` / `plugins` | 已安装的主题名 / 空格分隔的插件名 | 默认 `robbyrussell` / `git`，不是固定枚举。 |
+| `features.eventstore.run_projections` | `None`、`System`、`All` | 默认 `All`。`admin_on_ext` 可写 `true` / `false`，默认 `true`。 |
+| `buckets[].policy` | `none`、`download`、`upload`、`public` | 仅 MinIO。默认 `none` 关闭匿名访问；其他值分别允许匿名下载、上传、读写。 |
+| `backup` | `true`、`false` | 默认 `false`；开启后在销毁前尝试备份指定数据库，不能替代独立备份。 |
+| `services[]` | `enabled`、`disabled` | 值为已安装的 systemd 服务名列表，分别启动并设为自启、停止并取消自启；省略不调整。 |
 
 ## 多站点配置
 
